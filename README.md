@@ -7,258 +7,225 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![OpenAI](https://img.shields.io/badge/OpenAI-Responses_API-412991)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Status](https://img.shields.io/badge/Status-Discovery-blueviolet)
 
-**Potential helps interviewers and hiring teams collect trustworthy, explainable evidence about candidate capability — instead of a score, a rank, or an AI-generated recommendation.**
+Potential helps interviewers collect trustworthy, explainable evidence about candidate capability. It is designed to support more evidence-based and explainable hiring practices while keeping judgement with people.
 
-Humans still make every hiring decision. Potential's only job is to make sure they're deciding from real evidence, not an impression.
+![Potential home workspace](assets/screenshots/home.jpg)
 
-> **Have we collected enough trustworthy evidence to fairly understand this candidate?**
+## Why this project?
 
-That's the only question the product optimizes for.
+Interviews generate a large amount of unstructured information. Important evidence can be lost, interpreted inconsistently, or become difficult to trace back to what a candidate actually said. Potential is built around evidence quality and traceability rather than candidate scoring.
 
-> 🚧 **Current status**
->
-> Potential is transitioning from a working AI prototype into a production-ready platform. The core AI workflow — evidence extraction, gap analysis, and adaptive follow-ups — is complete and running against a live interview. Current work is focused on persistence, real interview data, and production architecture. See [Current Status](#current-status) for the detailed breakdown.
+## What Potential does not do
 
----
+Potential does not:
 
-![Potential — home dashboard](assets/screenshots/home.jpg)
+- score candidates
+- rank candidates
+- recommend hire or reject decisions
+- infer personality, emotion, sentiment, or protected characteristics
+- replace interviewer judgement
 
-_The home workspace — where an interviewer's roles, interviews, and evidence reports come together._
-
----
-
-## What Potential is not
-
-Potential is not:
-
-- an AI interviewer
-- an AI recruiter
-- an ATS
-- a candidate scoring platform
-- a hiring recommendation engine
-
-Potential exists to improve interview quality — not to automate hiring.
-
----
-
-## Why Potential exists
-
-Most interview tooling quietly answers the wrong question. It asks _"did this candidate perform well, right now, under pressure, in front of a stranger?"_ — a question that rewards confidence and fluency with interview conventions as much as it rewards actual capability. Some tools go further and let an algorithm turn that impression into a score or a rank, which doesn't remove the bias — it just launders it through a number that looks objective.
-
-Potential is built around a different question, and the architecture doesn't drift from it:
-
-> Have we collected enough trustworthy evidence to fairly understand this candidate's capability?
-
-That reframing has real consequences for what gets built. Evidence is inspectable — a hiring panel can read the exact quote, the exact reasoning, and judge for themselves whether it's convincing. A score is not inspectable; it's a conclusion with the reasoning removed. So the product's job is narrower than "help decide who to hire." Its job is to **notice what was actually said, notice what's still missing, and hand all of it back precisely** — never to stand in for the judgment of the person who was in the room.
-
-The full reasoning behind this is written down, not just implied — see [`docs/manifesto.md`](docs/manifesto.md) and [`docs/interview-philosophy.md`](docs/interview-philosophy.md).
-
----
-
-## Product principles
-
-These aren't aspirational values — they're constraints the architecture is built to enforce, described in detail in [`docs/ai-charter.md`](docs/ai-charter.md) and [`docs/responsible-ai.md`](docs/responsible-ai.md).
-
-**Potential always:**
-
-|     |                                                                    |
-| --- | ------------------------------------------------------------------ |
-| 🔍  | Helps interviewers collect trustworthy evidence                    |
-| 🔁  | Adapts follow-up questions when evidence is missing                |
-| 🧾  | Explains every AI decision, with the quote and reasoning behind it |
-| 📋  | Produces explainable, human-readable evidence reports              |
-| 🧑‍⚖️  | Keeps humans fully in control of the outcome                       |
-
-**Potential never:**
-
-|     |                                        |
-| --- | -------------------------------------- |
-| 🚫  | Scores candidates                      |
-| 🚫  | Ranks candidates                       |
-| 🚫  | Recommends a hire or reject decision   |
-| 🚫  | Compares one applicant against another |
-| 🚫  | Predicts future performance            |
-| 🚫  | Coaches candidates or suggests answers |
-| 🚫  | Replaces the recruiter or interviewer  |
-
-These are structural facts about the codebase, not settings someone could leave off by accident. There is no field for a score anywhere in the domain model. No engine produces a rank. No prompt asks a model to weigh in on fit.
-
----
+It is not an AI interviewer, recruiter, ATS, or automated decision-maker.
 
 ## Product workflow
 
 ```mermaid
 flowchart TD
     A[Role Planner] --> B[Interview Blueprint]
-    B --> C[Live Interview]
+    B --> C[Live Interview Workspace]
     C --> D[Evidence Extraction]
-    D --> E[Evidence Gap Analysis]
-    E --> F[Adaptive Follow-ups]
-    F --> G[Reflection Check]
+    D --> E[Evidence Reasoning]
+    E --> F[Evidence Gap Analysis]
+    F --> G[Adaptive Follow-up]
     G --> H[Evidence Report]
-    H --> I[Candidate Journey]
+    H --> I[Human Evidence Review]
 ```
 
-Each stage only sees the validated output of the one before it — gap analysis reasons over typed `Evidence`, never a raw transcript; follow-up generation reasons over that evidence and the gap analysis, never a transcript either. That isolation is deliberate: it keeps every stage auditable on its own terms and stops errors (or bias) from compounding as information moves downstream.
+### Role Planner
 
-The engines from **Evidence Extraction** through **Reflection Check** are wired end-to-end today against a live interview session. **Evidence Report** and **Candidate Journey** exist as complete, polished UI, currently rendered with representative data while the persistence layer that will connect them to real interview history is built out — see [Current Status](#current-status).
+The Role Planner converts a role or job description into a draft interview blueprint containing:
 
----
+- competencies
+- key responsibilities
+- interview objectives
+- evidence guidance describing what to listen for
 
-## Product screenshots
+The blueprint is guidance for evidence collection, not a ranked candidate profile or a question script.
 
-**Role Planner** — turn a job description into a draft interview blueprint: competencies, objectives, and an evidence plan describing what to listen for. Never a question script, never a ranked list of what matters most.
+### Live Interview Workspace
 
-![Role Planner](assets/screenshots/role-planner.jpg)
+The application includes workspace-backed foundations for roles, candidates, and interviews. Interviews have a lifecycle including draft, scheduled, in-progress, completed, reviewed, and archived states. The live console supports an interview transcript/conversation journey and runs the evidence pipeline as responses are submitted.
 
-**Live Interview Workspace** — a calm, evidence-first console for running an interview. Submit what the candidate said and watch evidence extraction, gap analysis, and follow-up suggestions happen alongside the conversation.
+The current live evidence session is held in the client-side interview store. Persisting the complete interview record is part of the v0.9 work described below.
 
-![Live Interview Workspace](assets/screenshots/live-interview.jpg)
+### Evidence Intelligence
 
-**Evidence Report** — the artifact a hiring panel actually reads: evidence organized by competency, each claim backed by an exact quote, gaps stated plainly instead of papered over. No score at the top. No verdict at the bottom.
+For each submitted response, the pipeline can:
 
-![Evidence Report](assets/screenshots/evidence-report.jpg)
+- extract evidence as an exact quote with reasoning
+- describe evidence strength as strong, moderate, or weak
+- identify evidence gaps as missing or partial
+- suggest an adaptive follow-up grounded in the current gap
+- trace evidence back to the interview question, response, and turn
 
-**Candidate Journey** — the full, ordered trail of what happened: every response, every piece of evidence, every follow-up, and the reasoning behind it. Nothing hidden, nothing summarized away.
+Evidence strength and coverage are descriptive evidence states, not candidate scores.
 
-![Candidate Journey](assets/screenshots/candidate-journey.jpg)
+### Explainable Evidence Report
 
----
+The report organizes existing structured inputs into a human-readable view with:
 
-## AI architecture
+- competency-level evidence
+- coverage marked strong, partial, or missing
+- evidence sources and traceability
+- remaining gaps
+- suggested follow-ups
+- a human-readable overall summary
 
-The AI layer is isolated by design: it's the only part of the codebase that knows OpenAI exists, it never runs in the browser, and no UI component talks to it directly.
+`composeEvidenceReport` is deterministic. It does not make new LLM calls; it composes the blueprint, interview turns, extracted evidence, gap analysis, and follow-up history it receives.
+
+### Human Evidence Review
+
+The report UI supports an interviewer explicitly accepting evidence, editing an evidence quote, removing evidence, restoring evidence, and adding interviewer notes. Review state is currently client-side draft state. Persistent human review storage is part of the v0.9 real interview work and should not be confused with a fully persisted implementation today.
+
+## Design principles
+
+- Evidence over scores
+- Explainability over black-box decisions
+- Human judgement stays with humans
+- Trace every claim back to interview evidence
+- Deterministic reporting where possible
+- AI assists analysis, not decision-making
+- Preserve historical interview context
+
+The longer product and responsible-AI rationale is documented in [`docs/manifesto.md`](docs/manifesto.md), [`docs/interview-philosophy.md`](docs/interview-philosophy.md), [`docs/ai-charter.md`](docs/ai-charter.md), and [`docs/responsible-ai.md`](docs/responsible-ai.md).
+
+## Current routes
+
+The implemented application surfaces include:
+
+- `/app` — workspace dashboard
+- `/app/roles` and `/app/roles/new` — role list and Role Planner flow
+- `/app/roles/:id` — role detail
+- `/app/candidates` and `/app/candidates/:id` — candidate list and detail
+- `/app/interviews` and `/app/interviews/:id` — interview list and detail
+- `/app/interviews/console` — live interview workspace
+- `/app/reports` and `/app/reports/:id` — report list and report view
+- `/app/reports/:id/evidence` — evidence review UI
+- `/app/journey/:id` — candidate interview journey
+- `/playground/evidence` — internal evidence-engine playground; no auth or persistence
+
+## Architecture
+
+Potential separates UI concerns, persistence, AI orchestration, and domain logic:
 
 ```mermaid
 flowchart LR
-    UI["UI (component or route)"] --> Service["Service layer (server-only)"]
-    Service --> Engine[AI engine]
-    Engine --> OpenAI[OpenAI Responses API]
+    UI[Routes and UI] --> Services[Server services]
+    Services --> Repositories[Repositories]
+    Repositories --> Prisma[Prisma client]
+    Prisma --> PostgreSQL[(PostgreSQL)]
+    Services --> AI[AI services]
+    AI --> OpenAI[OpenAI Responses API]
+    Services --> Domain[Domain models]
+    Domain --> Report[Deterministic report composer]
 ```
 
-Live Interview additionally holds its session state — transcript, evidence, in-progress analysis — in a Zustand store between calls. Role Planner has no session to track, so its route calls the service layer directly.
+- **Routes/UI:** TanStack Router routes and React components provide the workspace, interview, report, journey, and planner experiences.
+- **Services:** Server functions validate inputs and own the application boundary for workspace, role, candidate, interview, and AI operations.
+- **Repositories:** Database access is isolated under `src/db/repositories`; routes do not call Prisma directly.
+- **Persistence:** Prisma 7 with the PostgreSQL driver adapter currently persists `Workspace`, `WorkspaceMember`, `Role`, `Candidate`, and `Interview` records.
+- **Domain models:** TypeScript models describe blueprints, turns, evidence, gaps, follow-ups, reports, journeys, and review state independently of UI components.
+- **Report composition:** The evidence report is a deterministic composition of structured inputs and makes no new model call.
 
-### Organized by capability, not by layer
+### AI architecture
+
+AI calls are isolated behind server services and capability-specific modules:
 
 ```mermaid
 flowchart TD
-    subgraph src/ai
-        evidence["evidence/ — Evidence Extraction Engine"]
-        gaps["gaps/ — Evidence Gap Analysis Engine"]
-        followups["followups/ — Adaptive Follow-up Engine"]
-        rolePlanner["role-planner/ — Role → Interview Blueprint Engine"]
-        shared["shared/ — Cross-engine plumbing"]
-    end
-    evidence --> shared
-    gaps --> shared
-    followups --> shared
-    rolePlanner --> shared
+    Service[Server service] --> Engine[AI capability]
+    Engine --> Schema[Zod schema]
+    Engine --> Client[Injected client]
+    Client --> API[OpenAI Responses API]
 ```
 
-Each engine follows the same shape — a system prompt, a per-call Zod schema, an orchestration function, and a named error type — so a new capability is a small, predictable addition rather than a bespoke integration:
+The current AI capabilities are Evidence Extraction, Evidence Gap Analysis, Adaptive Follow-up, and Role Planner. They use structured outputs and Zod validation where implemented, and accept injected OpenAI-compatible clients so orchestration can be tested without network calls or API keys. The interview service coordinates the extraction, gap, and follow-up stages; the UI does not call the OpenAI SDK directly.
 
-```
-{engine}/
-  prompt.ts     System prompt + user-prompt builder
-  schema.ts     Per-call Structured Output schema (Zod)
-  client.ts     Thin OpenAI Responses API adapter
-  {engine}.ts   Orchestration: validate → call → re-validate → return
-  errors.ts     One named error type per engine
-```
+## Technology stack
 
-`shared/` holds the plumbing every engine needs and none of them should duplicate: one OpenAI Responses API adapter, one validate-or-throw helper, one base error class, and shared prompt/schema fragments (like rendering a list of collected evidence consistently everywhere it appears).
-
-### What keeps the output honest
-
-- **Structured Outputs + Zod, always.** Every model call is constrained to a schema, and the response is re-validated against that same schema before anything downstream is allowed to trust it. A malformed or invented response is treated as a failure, not silently accepted.
-- **Competencies are grounded per call.** The set of competencies (and objectives) a model can reference is built fresh for every request, from the actual interview — not a static list. A model cannot invent a competency, and Zod's enum constraint makes this a structural guarantee, not a prompt request.
-- **Cross-field consistency is enforced, not assumed.** Where an engine reports the same judgment two ways (for example, which competencies still need evidence, and the richer detail behind each one), a schema-level check rejects output where the two views disagree, rather than trusting the model to keep them in sync.
-- **A refusal is an honest answer.** If a model declines to produce a usable result, that surfaces as "not enough evidence yet" — never a manufactured fallback dressed up to look confident.
-- **Ports, not a hard dependency on OpenAI.** Every orchestration function depends on a small `parse(request)` interface, not the OpenAI SDK directly — so unit tests inject a fake client and never need a network call or an API key.
-
-### Testing in two layers
-
-- **Unit tests** run against a fake client with fixed responses — fast, deterministic, and they verify orchestration, validation, and error handling.
-- **Evaluation tests** call the real OpenAI Responses API and verify the _model's actual behavior_ against the product's hard rules — for example, that it never credits a capability the candidate didn't demonstrate, that a fully-covered competency is never reported as a gap, and that it never references a capability outside the ones supplied. These are skipped automatically without an API key and run deliberately, separate from the standard test suite.
-
-There's also an internal-only route, `/playground/evidence`, for exercising an engine directly against the real API while iterating on prompts — no auth, no persistence, not part of the product.
-
----
-
-## Tech stack
-
-| Layer          | Technology                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------------- |
-| **Frontend**   | React 19 · TypeScript · TanStack Start (Router + Query) · Tailwind CSS v4 · shadcn/ui · Zustand |
-| **AI**         | OpenAI Responses API · Structured Outputs · Zod                                                 |
-| **Testing**    | Vitest (unit tests + gated evaluation tests)                                                    |
-| **Deployment** | Cloudflare (via Nitro)                                                                          |
-| **Tooling**    | npm · ESLint · Prettier                                                                         |
-
----
-
-## Database
-
-Persistence is being built incrementally, one model at a time, against a Neon
-PostgreSQL database via Prisma 7. This diagram reflects the schema as it
-exists today — it will grow through Sprint 4 as `Member`, `Candidate`,
-`Interview`, and `Evidence` are added.
-
-```mermaid
-erDiagram
-    WORKSPACE {
-        string id PK
-        string name
-        string slug UK
-        datetime createdAt
-        datetime updatedAt
-    }
-```
-
-Database access is layered so routes never touch Prisma directly:
-
-```mermaid
-flowchart LR
-    Route[Route] --> ServiceLayer["src/services/"]
-    ServiceLayer --> Repo["src/db/repositories/"]
-    Repo --> Client["src/db/client.ts"]
-    Client --> Neon[(Neon PostgreSQL)]
-```
-
----
+| Area              | Technology                                                                                                           |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Frontend          | React 19, TypeScript, TanStack Start, TanStack Router, TanStack Query, Tailwind CSS v4, shadcn/ui, Radix UI, Zustand |
+| AI                | OpenAI Responses API, Structured Outputs, Zod                                                                        |
+| Persistence       | PostgreSQL, Prisma 7, `@prisma/adapter-pg`, `pg`                                                                     |
+| Testing           | Vitest, fake-client unit tests, gated real-API evaluation tests                                                      |
+| Build and runtime | Vite, Nitro, Cloudflare-oriented deployment configuration                                                            |
+| Tooling           | npm, ESLint, Prettier                                                                                                |
 
 ## Current status
 
-**✅ Complete**
+### Implemented
 
-| Area                         | Detail                                                                                        |
-| ---------------------------- | --------------------------------------------------------------------------------------------- |
-| Evidence Extraction Engine   | OpenAI Responses API, Structured Outputs, Zod-validated, unit + eval tested                   |
-| Evidence Gap Analysis Engine | Missing/partial detection, grounded to the interview's own competencies                       |
-| Adaptive Follow-up Engine    | One grounded follow-up suggestion, never a list                                               |
-| Reflection Check             | Pure, model-free check of whether collected evidence looks complete                           |
-| Role Planner Engine          | Job description → draft interview blueprint                                                   |
-| Shared AI architecture       | Common client, validation, error handling, and prompt utilities across all engines            |
-| Live Interview Workspace     | Real-time evidence extraction, gap analysis, and follow-up suggestions against a live session |
-| Evaluation test suite        | Real-API tests proving grounding, no invented capabilities, no false gaps                     |
+- Core hiring domain
+- Role Planner
+- Live Interview Workspace foundation
+- Evidence extraction pipeline
+- Evidence gap analysis
+- Adaptive follow-ups
+- Explainable Evidence Report
+- Evidence traceability
+- Human review UI
+- Workspace persistence foundation
 
-**🚧 In progress**
+### In progress — v0.9
 
-| Area                                  | Detail                                                                                               |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Evidence Report & Candidate Journey   | UI complete; currently rendered with representative data ahead of the persistence layer              |
-| Role Planner → Live Interview handoff | A blueprint's competencies and objectives don't yet carry into the interview session that follows it |
+The design and implementation work for real interview sessions is tracked in [`docs/v0.9-real-interview-sessions.md`](docs/v0.9-real-interview-sessions.md). The remaining persistence work includes:
 
-**📅 Planned**
+- real interview session persistence
+- persisting interview turns
+- persisting extracted evidence
+- persisting evidence-gap snapshots
+- persisting follow-up suggestions
+- persisting human evidence review
+- role blueprint persistence
+- interview blueprint snapshots
+- connecting the Evidence Report to persisted interview data
 
-| Area                                 | Detail                                                                                    |
-| ------------------------------------ | ----------------------------------------------------------------------------------------- |
-| Persistence                          | Candidates, interviews, and evidence backed by a real database instead of in-memory state |
-| Multi-candidate support              | Running and resuming more than one interview                                              |
-| Multi-interview rollup               | Aggregating evidence from several interviewers into one candidate record                  |
-| Collaboration & enterprise readiness | Auth, workspaces, sharing, and the access model a team actually needs                     |
+The v0.9 design keeps the report generated on demand. Raw transcript data, time-sensitive AI outputs, and human review decisions are stored; the composed report is regenerated deterministically.
+
+### Planned
+
+- Authentication
+- Organisation/workspace membership
+- Production deployment
+- Multi-interview workflows
+- Future organisation-specific hiring frameworks and RAG capability
+
+Future functionality is not described as implemented here.
+
+## Repository state
+
+No application version is declared in `package.json`; the changelog currently uses an `Unreleased` section. This README reflects the `main` branch at commit `2b73d7c` (`fix(ui): polish workspace navigation and report routing`) on 2026-09-16. The working tree also contains the uncommitted v0.9 design documents referenced above.
+
+## Development
+
+```bash
+npm install
+npm run dev
+```
+
+Useful checks:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+The application expects the repository's PostgreSQL and OpenAI environment configuration when using persistence or live AI calls. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for contribution guidance.
+| Collaboration & enterprise readiness | Auth, workspaces, sharing, and the access model a team actually needs |
 
 For how these planned items are sequenced, see [Roadmap](#roadmap) below.
 
