@@ -19,7 +19,7 @@ export function buildTracedEvidence(turns: readonly InterviewTurn[]): TracedEvid
   return turns.flatMap((turn) =>
     turn.evidence.map((item, indexInTurn) => ({
       ...item,
-      id: `${turn.turnIndex}-${indexInTurn}`,
+      id: item.id ?? `${turn.turnIndex}-${indexInTurn}`,
       source: {
         turnIndex: turn.turnIndex,
         question: turn.question,

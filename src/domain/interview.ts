@@ -18,3 +18,28 @@ export interface InterviewTimelineEntry {
   kind: InterviewTimelineKind;
   label: string;
 }
+
+import type { InterviewBlueprint } from "./blueprint";
+
+export type InterviewSessionStatus =
+  | "DRAFT"
+  | "SCHEDULED"
+  | "IN_PROGRESS"
+  | "EVIDENCE_READY"
+  | "UNDER_REVIEW"
+  | "COMPLETED"
+  | "ARCHIVED";
+
+export interface InterviewSession {
+  id: string;
+  workspaceId: string;
+  roleId: string;
+  candidateId: string;
+  status: InterviewSessionStatus;
+  scheduledAt: Date | null;
+  startedAt: Date | null;
+  completedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  blueprintSnapshot: InterviewBlueprint;
+}

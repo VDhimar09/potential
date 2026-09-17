@@ -6,8 +6,9 @@ const GROUP_BY_STATUS: Record<InterviewStatus, InterviewStatusGroup> = {
   DRAFT: "draft",
   SCHEDULED: "draft",
   IN_PROGRESS: "in_progress",
+  EVIDENCE_READY: "completed",
+  UNDER_REVIEW: "completed",
   COMPLETED: "completed",
-  REVIEWED: "completed",
   ARCHIVED: "completed",
 };
 

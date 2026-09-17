@@ -62,15 +62,20 @@ enum RoleStatus {
 /// Interview, Candidate, Transcript, and Evidence will attach to in later
 /// sprints — deliberately thin until those consumers exist.
 model Role {
-  id             String         @id @default(cuid())
-  workspaceId    String
-  workspace      Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  title          String
-  department     String?
-  employmentType EmploymentType @default(FULL_TIME)
-  status         RoleStatus     @default(DRAFT)
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  id                  String         @id @default(cuid())
+  workspaceId         String
+  workspace           Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  title               String
+  department          String?
+  employmentType      EmploymentType @default(FULL_TIME)
+  status              RoleStatus     @default(DRAFT)
+  roleSummary         String?
+  keyResponsibilities String[]       @default([])
+  competencies        String[]       @default([])
+  interviewObjectives String[]       @default([])
+  evidencePlan        Json?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
 
   interviews Interview[]
 
@@ -114,8 +119,9 @@ enum InterviewStatus {
   DRAFT
   SCHEDULED
   IN_PROGRESS
+  EVIDENCE_READY
+  UNDER_REVIEW
   COMPLETED
-  REVIEWED
   ARCHIVED
 }
 
@@ -124,21 +130,140 @@ enum InterviewStatus {
 /// EvidenceGap, Reflection, EvidenceReport, and InterviewParticipant all
 /// attach to this later without requiring changes here.
 model Interview {
-  id          String          @id @default(cuid())
-  workspaceId String
-  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  roleId      String
-  role        Role            @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  candidateId String
-  candidate   Candidate       @relation(fields: [candidateId], references: [id], onDelete: Cascade)
-  status      InterviewStatus @default(DRAFT)
-  scheduledAt DateTime?
-  startedAt   DateTime?
-  completedAt DateTime?
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id                String          @id @default(cuid())
+  workspaceId       String
+  workspace         Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  roleId            String
+  role              Role            @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  candidateId       String
+  candidate         Candidate       @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  status            InterviewStatus @default(DRAFT)
+  scheduledAt       DateTime?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  blueprintSnapshot Json
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  turns               InterviewTurn[]
+  gapAnalyses         EvidenceGapAnalysis[] @relation("InterviewGapAnalyses")
+  followUpSuggestions FollowUpSuggestion[]  @relation("InterviewFollowUps")
 
   @@index([workspaceId])
   @@index([roleId])
   @@index([candidateId])
+}
+
+enum EvidenceStrength {
+  strong
+  moderate
+  weak
+}
+
+enum EvidenceGapStatus {
+  missing
+  partial
+}
+
+enum EvidenceGapPriority {
+  high
+  medium
+  low
+}
+
+enum EvidenceReviewStatus {
+  pending
+  accepted
+  edited
+  removed
+}
+
+model InterviewTurn {
+  id          String    @id @default(cuid())
+  interviewId String
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  turnIndex   Int
+  question    String    @db.Text
+  response    String    @db.Text
+  createdAt   DateTime  @default(now())
+
+  evidence           Evidence[]
+  gapAnalysis        EvidenceGapAnalysis? @relation("GapAnalysisTurn")
+  followUpSuggestion FollowUpSuggestion?  @relation("FollowUpTurn")
+
+  @@unique([interviewId, turnIndex])
+  @@unique([id, interviewId])
+}
+
+model Evidence {
+  id              String           @id @default(cuid())
+  interviewTurnId String
+  interviewTurn   InterviewTurn    @relation(fields: [interviewTurnId], references: [id], onDelete: Cascade)
+  competency      String
+  quote           String           @db.Text
+  reasoning       String           @db.Text
+  strength        EvidenceStrength
+  createdAt       DateTime         @default(now())
+
+  review EvidenceReview?
+
+  @@index([interviewTurnId])
+}
+
+model EvidenceGapAnalysis {
+  id                   String        @id @default(cuid())
+  interviewId          String
+  interview            Interview     @relation("InterviewGapAnalyses", fields: [interviewId], references: [id], onDelete: Cascade)
+  interviewTurnId      String        @unique
+  interviewTurn        InterviewTurn @relation("GapAnalysisTurn", fields: [interviewTurnId, interviewId], references: [id, interviewId], onDelete: Cascade)
+  summary              String        @db.Text
+  coveredCompetencies  String[]
+  completedObjectives  String[]
+  missingCompetencies  Json
+  incompleteObjectives Json
+  createdAt            DateTime      @default(now())
+
+  gaps EvidenceGap[]
+
+  @@unique([interviewTurnId, interviewId])
+  @@index([interviewId, createdAt])
+}
+
+model EvidenceGap {
+  id                    String              @id @default(cuid())
+  evidenceGapAnalysisId String
+  evidenceGapAnalysis   EvidenceGapAnalysis @relation(fields: [evidenceGapAnalysisId], references: [id], onDelete: Cascade)
+  capability            String
+  status                EvidenceGapStatus
+  reason                String              @db.Text
+  suggestedFocus        String              @db.Text
+  priority              EvidenceGapPriority
+
+  @@index([evidenceGapAnalysisId])
+}
+
+model FollowUpSuggestion {
+  id                  String        @id @default(cuid())
+  interviewId         String
+  interview           Interview     @relation("InterviewFollowUps", fields: [interviewId], references: [id], onDelete: Cascade)
+  interviewTurnId     String        @unique
+  interviewTurn       InterviewTurn @relation("FollowUpTurn", fields: [interviewTurnId, interviewId], references: [id, interviewId], onDelete: Cascade)
+  question            String        @db.Text
+  reason              String        @db.Text
+  addressesCompetency String
+  createdAt           DateTime      @default(now())
+
+  @@unique([interviewTurnId, interviewId])
+  @@index([interviewId, createdAt])
+}
+
+model EvidenceReview {
+  id          String               @id @default(cuid())
+  evidenceId  String               @unique
+  evidence    Evidence             @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+  status      EvidenceReviewStatus
+  editedQuote String?              @db.Text
+  note        String?              @db.Text
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
 }

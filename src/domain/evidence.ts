@@ -22,6 +22,8 @@ export interface Evidence {
   /** Why this quote counts as evidence for the competency — never a score. */
   reasoning: string;
   strength: EvidenceStrength;
+  /** Stable database identity when evidence has been persisted. */
+  id?: string;
 }
 
 export interface EvidenceExtractionResult {

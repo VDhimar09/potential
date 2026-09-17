@@ -1,5 +1,7 @@
 import { prisma } from "@/db/client";
+import type { InterviewBlueprint, InterviewSession } from "@/domain";
 import type { Interview, InterviewStatus, Prisma } from "@/generated/prisma/client";
+import { mapInterview, parseBlueprintSnapshot } from "./sessionMappers";
 
 /**
  * Every interview view in the UI needs to show who and what it's for, so
@@ -21,8 +23,33 @@ async function create(data: {
   candidateId: string;
   status?: InterviewStatus;
   scheduledAt?: Date;
+  blueprintSnapshot?: InterviewBlueprint;
 }): Promise<Interview> {
-  return prisma.interview.create({ data });
+  const snapshot = parseBlueprintSnapshot(
+    data.blueprintSnapshot ?? (await blueprintSnapshotFromRole(data.roleId)),
+  );
+  const { blueprintSnapshot: _, ...interviewData } = data;
+  return prisma.interview.create({
+    data: { ...interviewData, blueprintSnapshot },
+  });
+}
+
+async function blueprintSnapshotFromRole(roleId: string): Promise<InterviewBlueprint> {
+  const role = await prisma.role.findUnique({ where: { id: roleId } });
+  if (!role) throw new Error("Cannot create an interview for a missing role.");
+  return parseBlueprintSnapshot({
+    roleTitle: role.title,
+    roleSummary: role.roleSummary ?? "",
+    keyResponsibilities: role.keyResponsibilities,
+    competencies: role.competencies,
+    interviewObjectives: role.interviewObjectives,
+    evidencePlan: role.evidencePlan,
+  });
+}
+
+async function findSessionById(id: string): Promise<InterviewSession | null> {
+  const record = await prisma.interview.findUnique({ where: { id } });
+  return record ? mapInterview(record) : null;
 }
 
 async function findById(id: string): Promise<InterviewWithRelations | null> {
@@ -66,7 +93,12 @@ async function updateStatus(id: string, status: InterviewStatus): Promise<Interv
   const data: Prisma.InterviewUpdateInput = { status };
   if (status === "IN_PROGRESS") {
     data.startedAt = new Date();
-  } else if (status === "COMPLETED" || status === "REVIEWED" || status === "ARCHIVED") {
+  } else if (
+    status === "COMPLETED" ||
+    status === "EVIDENCE_READY" ||
+    status === "UNDER_REVIEW" ||
+    status === "ARCHIVED"
+  ) {
     data.completedAt = new Date();
   }
   return prisma.interview.update({ where: { id }, data });
@@ -74,6 +106,7 @@ async function updateStatus(id: string, status: InterviewStatus): Promise<Interv
 
 export const interviewRepository = {
   create,
+  findSessionById,
   findById,
   findByWorkspace,
   findByRole,

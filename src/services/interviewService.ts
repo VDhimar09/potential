@@ -22,8 +22,9 @@ const interviewStatusSchema = z.enum([
   "DRAFT",
   "SCHEDULED",
   "IN_PROGRESS",
+  "EVIDENCE_READY",
+  "UNDER_REVIEW",
   "COMPLETED",
-  "REVIEWED",
   "ARCHIVED",
 ]);
 
