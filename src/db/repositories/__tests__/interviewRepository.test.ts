@@ -25,7 +25,10 @@ const blueprint = {
   evidencePlan: [{ competency: "Systems thinking", guidance: "Look for concrete examples." }],
 };
 
-describe("interview repository", () => {\n  beforeEach(() => {\n    vi.clearAllMocks();\n  });
+describe("interview repository", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
   it("creates an interview using the supplied blueprint snapshot", async () => {
     mocks.roleFindUnique.mockResolvedValue({ workspaceId: "workspace-1" });
     mocks.candidateFindUnique.mockResolvedValue({ workspaceId: "workspace-1" });
@@ -78,7 +81,6 @@ describe("interview repository", () => {\n  beforeEach(() => {\n    vi.clearAllM
       },
     });
   });
-});
 
   it("rejects a role from another workspace", async () => {
     mocks.roleFindUnique.mockResolvedValue({ workspaceId: "workspace-other" });
@@ -108,4 +110,5 @@ describe("interview repository", () => {\n  beforeEach(() => {\n    vi.clearAllM
       }),
     ).rejects.toThrow("Cannot create an interview with a candidate outside the workspace.");
     expect(mocks.interviewCreate).not.toHaveBeenCalled();
-  });\n});\n
+  });
+});
