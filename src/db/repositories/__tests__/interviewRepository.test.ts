@@ -3,12 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   interviewCreate: vi.fn(),
   roleFindUnique: vi.fn(),
+  candidateFindUnique: vi.fn(),
 }));
 
 vi.mock("@/db/client", () => ({
   prisma: {
     interview: { create: mocks.interviewCreate },
     role: { findUnique: mocks.roleFindUnique },
+    candidate: { findUnique: mocks.candidateFindUnique },
   },
 }));
 
@@ -25,6 +27,8 @@ const blueprint = {
 
 describe("interview repository", () => {
   it("creates an interview using the supplied blueprint snapshot", async () => {
+    mocks.roleFindUnique.mockResolvedValue({ workspaceId: "workspace-1" });
+    mocks.candidateFindUnique.mockResolvedValue({ workspaceId: "workspace-1" });
     mocks.interviewCreate.mockResolvedValue({ id: "interview-1" });
 
     await interviewRepository.create({
@@ -42,7 +46,8 @@ describe("interview repository", () => {
         blueprintSnapshot: blueprint,
       },
     });
-    expect(mocks.roleFindUnique).not.toHaveBeenCalled();
+    expect(mocks.roleFindUnique).toHaveBeenCalledWith({ where: { id: "role-1" } });
+    expect(mocks.candidateFindUnique).toHaveBeenCalledWith({ where: { id: "candidate-1" } });
   });
 
   it("snapshots the persisted role blueprint when no snapshot is supplied", async () => {
@@ -74,3 +79,33 @@ describe("interview repository", () => {
     });
   });
 });
+
+  it("rejects a role from another workspace", async () => {
+    mocks.roleFindUnique.mockResolvedValue({ workspaceId: "workspace-other" });
+    mocks.candidateFindUnique.mockResolvedValue({ workspaceId: "workspace-1" });
+
+    await expect(
+      interviewRepository.create({
+        workspaceId: "workspace-1",
+        roleId: "role-other",
+        candidateId: "candidate-1",
+        blueprintSnapshot: blueprint,
+      }),
+    ).rejects.toThrow("Cannot create an interview with a role outside the workspace.");
+    expect(mocks.interviewCreate).not.toHaveBeenCalled();
+  });
+
+  it("rejects a candidate from another workspace", async () => {
+    mocks.roleFindUnique.mockResolvedValue({ workspaceId: "workspace-1" });
+    mocks.candidateFindUnique.mockResolvedValue({ workspaceId: "workspace-other" });
+
+    await expect(
+      interviewRepository.create({
+        workspaceId: "workspace-1",
+        roleId: "role-1",
+        candidateId: "candidate-other",
+        blueprintSnapshot: blueprint,
+      }),
+    ).rejects.toThrow("Cannot create an interview with a candidate outside the workspace.");
+    expect(mocks.interviewCreate).not.toHaveBeenCalled();
+  });
