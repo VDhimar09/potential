@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   interviewCreate: vi.fn(),
@@ -25,7 +25,7 @@ const blueprint = {
   evidencePlan: [{ competency: "Systems thinking", guidance: "Look for concrete examples." }],
 };
 
-describe("interview repository", () => {
+describe("interview repository", () => {\n  beforeEach(() => {\n    vi.clearAllMocks();\n  });
   it("creates an interview using the supplied blueprint snapshot", async () => {
     mocks.roleFindUnique.mockResolvedValue({ workspaceId: "workspace-1" });
     mocks.candidateFindUnique.mockResolvedValue({ workspaceId: "workspace-1" });
