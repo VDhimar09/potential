@@ -25,8 +25,22 @@ async function create(data: {
   scheduledAt?: Date;
   blueprintSnapshot?: InterviewBlueprint;
 }): Promise<Interview> {
+  // Validate workspace ownership of both linked records before persistence.
+  // This is relational integrity protection, not user authentication.
+  const [role, candidate] = await Promise.all([
+    prisma.role.findUnique({ where: { id: data.roleId } }),
+    prisma.candidate.findUnique({ where: { id: data.candidateId } }),
+  ]);
+
+  if (!role || role.workspaceId !== data.workspaceId) {
+    throw new Error("Cannot create an interview with a role outside the workspace.");
+  }
+  if (!candidate || candidate.workspaceId !== data.workspaceId) {
+    throw new Error("Cannot create an interview with a candidate outside the workspace.");
+  }
+
   const snapshot = parseBlueprintSnapshot(
-    data.blueprintSnapshot ?? (await blueprintSnapshotFromRole(data.roleId)),
+    data.blueprintSnapshot ?? blueprintSnapshotFromRoleRecord(role),
   );
   const { blueprintSnapshot: _, ...interviewData } = data;
   return prisma.interview.create({
@@ -34,9 +48,14 @@ async function create(data: {
   });
 }
 
-async function blueprintSnapshotFromRole(roleId: string): Promise<InterviewBlueprint> {
-  const role = await prisma.role.findUnique({ where: { id: roleId } });
-  if (!role) throw new Error("Cannot create an interview for a missing role.");
+function blueprintSnapshotFromRoleRecord(role: {
+  title: string;
+  roleSummary: string | null;
+  keyResponsibilities: string[];
+  competencies: string[];
+  interviewObjectives: string[];
+  evidencePlan: Prisma.JsonValue | null;
+}): InterviewBlueprint {
   return parseBlueprintSnapshot({
     roleTitle: role.title,
     roleSummary: role.roleSummary ?? "",
