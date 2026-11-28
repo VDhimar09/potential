@@ -108,4 +108,4 @@ describe("interview repository", () => {
       }),
     ).rejects.toThrow("Cannot create an interview with a candidate outside the workspace.");
     expect(mocks.interviewCreate).not.toHaveBeenCalled();
-  });
+  });\n});\n
