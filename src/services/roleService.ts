@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { buildInterviewBlueprintSchema } from "@/ai/role-planner/schema";
 import { roleRepository } from "@/db/repositories/roleRepository";
 import type { Role } from "@/generated/prisma/client";
 
@@ -23,6 +24,7 @@ const createRoleInputSchema = z.object({
   title: z.string().min(1),
   department: z.string().min(1).optional(),
   employmentType: employmentTypeSchema.optional(),
+  blueprint: buildInterviewBlueprintSchema().optional(),
 });
 
 export type CreateRoleInput = z.infer<typeof createRoleInputSchema>;
