@@ -72,7 +72,35 @@ function CreateRole() {
 
     setIsCreating(true);
     try {
-      const role = await roleService.createRole({ workspaceId, title: roleTitle });
+      const editedBlueprint = blueprint
+        ? {
+            ...blueprint,
+            roleTitle,
+            roleSummary: roleSummary.trim(),
+            keyResponsibilities: responsibilitiesText
+              .split("\n")
+              .map((responsibility) => responsibility.trim())
+              .filter(Boolean),
+            competencies: comps,
+            interviewObjectives: objectives,
+            evidencePlan: comps.map((competency) => {
+              const existing = blueprint.evidencePlan.find(
+                (item) => item.competency === competency,
+              );
+              return {
+                competency,
+                guidance:
+                  existing?.guidance ??
+                  "Look for a specific example demonstrating this capability, including the candidate's actions, reasoning, and outcome.",
+              };
+            }),
+          }
+        : undefined;
+      const role = await roleService.createRole({
+        workspaceId,
+        title: roleTitle,
+        blueprint: editedBlueprint,
+      });
       await router.invalidate();
       navigate({ to: "/app/roles/$id", params: { id: role.id } });
     } catch (error) {
