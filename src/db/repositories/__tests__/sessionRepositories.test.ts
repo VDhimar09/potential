@@ -121,6 +121,15 @@ describe("session repositories", () => {
     await evidenceRepository.findByInterview("i1");
 
     expect(evidence.id).toBe("e1");
+    expect(mocks.evidenceCreate).toHaveBeenCalledWith({
+      data: {
+        interviewTurn: { connect: { id: "t1" } },
+        competency: "Systems thinking",
+        quote: "Quote",
+        reasoning: "Reason",
+        strength: "strong",
+      },
+    });
     expect(mocks.evidenceFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { interviewTurn: { interviewId: "i1" } } }),
     );
