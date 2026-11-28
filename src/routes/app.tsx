@@ -1,13 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { UserButton } from "@clerk/tanstack-react-start";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AppShell } from "@/components/potential/AppShell";
-import { workspaceService } from "@/services/workspaceService";
+import { getCurrentUser } from "@/lib/auth/index.server";
 import { candidateService } from "@/services/candidateService";
+import { workspaceService } from "@/services/workspaceService";
 
 export const Route = createFileRoute("/app")({
   component: AppLayout,
   beforeLoad: async () => {
+    const user = await getCurrentUser();
+    if (!user) throw redirect({ to: "/sign-in/$", params: { _splat: "" } });
     const workspace = await workspaceService.getOrCreateDefaultWorkspace();
-    return { workspaceId: workspace.id };
+    return { workspaceId: workspace.id, user };
   },
   loader: async ({ context }) => {
     const candidates = await candidateService.listCandidates({
@@ -15,6 +19,7 @@ export const Route = createFileRoute("/app")({
     });
     return { recentCandidates: candidates.slice(0, 5) };
   },
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () => ({
     meta: [
       { title: "Potential — Workspace" },
@@ -29,5 +34,12 @@ export const Route = createFileRoute("/app")({
 
 function AppLayout() {
   const { recentCandidates } = Route.useLoaderData();
-  return <AppShell recentCandidates={recentCandidates} />;
+  return (
+    <>
+      <div className="fixed right-5 top-4 z-50">
+        <UserButton />
+      </div>
+      <AppShell recentCandidates={recentCandidates} />
+    </>
+  );
 }

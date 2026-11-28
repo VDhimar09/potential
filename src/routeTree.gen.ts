@@ -14,6 +14,8 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as DiscoveryRouteImport } from './routes/discovery'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as PlaygroundEvidenceRouteImport } from './routes/playground.evidence'
+import { Route as SignInSplatRouteImport } from './routes/sign-in.$'
+import { Route as SignUpSplatRouteImport } from './routes/sign-up.$'
 import { Route as AppCandidatesIndexRouteImport } from './routes/app.candidates.index'
 import { Route as AppCandidatesIdRouteImport } from './routes/app.candidates.$id'
 import { Route as AppInterviewsIndexRouteImport } from './routes/app.interviews.index'
@@ -50,6 +52,16 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const PlaygroundEvidenceRoute = PlaygroundEvidenceRouteImport.update({
   id: '/playground/evidence',
   path: '/playground/evidence',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInSplatRoute = SignInSplatRouteImport.update({
+  id: '/sign-in/$',
+  path: '/sign-in/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignUpSplatRoute = SignUpSplatRouteImport.update({
+  id: '/sign-up/$',
+  path: '/sign-up/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppCandidatesIndexRoute = AppCandidatesIndexRouteImport.update({
@@ -118,6 +130,8 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/discovery': typeof DiscoveryRoute
   '/playground/evidence': typeof PlaygroundEvidenceRoute
+  '/sign-in/$': typeof SignInSplatRoute
+  '/sign-up/$': typeof SignUpSplatRoute
   '/app/': typeof AppIndexRoute
   '/app/candidates/$id': typeof AppCandidatesIdRoute
   '/app/interviews/$id': typeof AppInterviewsIdRoute
@@ -136,6 +150,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/discovery': typeof DiscoveryRoute
   '/playground/evidence': typeof PlaygroundEvidenceRoute
+  '/sign-in/$': typeof SignInSplatRoute
+  '/sign-up/$': typeof SignUpSplatRoute
   '/app': typeof AppIndexRoute
   '/app/candidates/$id': typeof AppCandidatesIdRoute
   '/app/interviews/$id': typeof AppInterviewsIdRoute
@@ -156,6 +172,8 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/discovery': typeof DiscoveryRoute
   '/playground/evidence': typeof PlaygroundEvidenceRoute
+  '/sign-in/$': typeof SignInSplatRoute
+  '/sign-up/$': typeof SignUpSplatRoute
   '/app/': typeof AppIndexRoute
   '/app/candidates/$id': typeof AppCandidatesIdRoute
   '/app/interviews/$id': typeof AppInterviewsIdRoute
@@ -177,6 +195,8 @@ export interface FileRouteTypes {
     | '/app'
     | '/discovery'
     | '/playground/evidence'
+    | '/sign-in/$'
+    | '/sign-up/$'
     | '/app/'
     | '/app/candidates/$id'
     | '/app/interviews/$id'
@@ -195,6 +215,8 @@ export interface FileRouteTypes {
     | '/'
     | '/discovery'
     | '/playground/evidence'
+    | '/sign-in/$'
+    | '/sign-up/$'
     | '/app'
     | '/app/candidates/$id'
     | '/app/interviews/$id'
@@ -214,6 +236,8 @@ export interface FileRouteTypes {
     | '/app'
     | '/discovery'
     | '/playground/evidence'
+    | '/sign-in/$'
+    | '/sign-up/$'
     | '/app/'
     | '/app/candidates/$id'
     | '/app/interviews/$id'
@@ -234,6 +258,8 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   DiscoveryRoute: typeof DiscoveryRoute
   PlaygroundEvidenceRoute: typeof PlaygroundEvidenceRoute
+  SignInSplatRoute: typeof SignInSplatRoute
+  SignUpSplatRoute: typeof SignUpSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -271,6 +297,20 @@ declare module '@tanstack/react-router' {
       path: '/playground/evidence'
       fullPath: '/playground/evidence'
       preLoaderRoute: typeof PlaygroundEvidenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in/$': {
+      id: '/sign-in/$'
+      path: '/sign-in/$'
+      fullPath: '/sign-in/$'
+      preLoaderRoute: typeof SignInSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-up/$': {
+      id: '/sign-up/$'
+      path: '/sign-up/$'
+      fullPath: '/sign-up/$'
+      preLoaderRoute: typeof SignUpSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/candidates/': {
@@ -409,6 +449,8 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   DiscoveryRoute: DiscoveryRoute,
   PlaygroundEvidenceRoute: PlaygroundEvidenceRoute,
+  SignInSplatRoute: SignInSplatRoute,
+  SignUpSplatRoute: SignUpSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
