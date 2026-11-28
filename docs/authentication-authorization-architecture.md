@@ -31,7 +31,7 @@ Do not use real candidate or interview data until authentication, authorization,
 2. **Authorization service** — resolves membership for the requested workspace and checks permissions.
 3. **Server-function guard** — protected server functions call the auth guard before executing domain logic.
 4. **Workspace context** — the server derives authorized workspace IDs from the authenticated identity and membership records; client input is only a requested resource/context, never authority.
-5. **Scoped repositories** — reads and writes require workspace-scoped predicates.
+5. **Scoped repositories** — reads and writes require workspace-scoped predicates. Avoid global `findById(id)` for sensitive resources when a workspace context is available.
 6. **Audit events** — security-sensitive actions should be logged with actor, workspace, action, resource, and timestamp without recording candidate/interview content.
 
 ## Data model changes expected
@@ -39,7 +39,10 @@ Do not use real candidate or interview data until authentication, authorization,
 - Add an application user identity record linked to the provider's stable subject.
 - Add a unique user ID to workspace membership; do not rely on mutable email as the authorization key.
 - Preserve workspace membership roles: OWNER, ADMIN, INTERVIEWER.
-- Define permissions explicitly and test them.
+- Define permissions explicitly and test them. Suggested initial policy:
+  - OWNER: all workspace administration and data operations.
+  - ADMIN: member management and workspace data operations, except ownership transfer/deletion.
+  - INTERVIEWER: read workspace roles/candidates/interviews and create/update interview evidence according to product policy; no membership or workspace administration.
 - Define membership invitation and removal flows separately from authentication.
 
 ## Security requirements
@@ -61,7 +64,7 @@ Do not use real candidate or interview data until authentication, authorization,
 - Add provider-isolated identity adapter and typed authenticated identity.
 - Add the local User model keyed by provider + provider subject; email remains optional profile metadata.
 - Add sign-in/sign-up routes and a protected application entry point.
-- Test identity mapping and unauthenticated boundaries.
+- Test missing/invalid sessions and authenticated identity mapping.
 
 ### Milestone 2 — Workspace membership (next PR)
 - Link WorkspaceMember to User by stable internal user ID.
@@ -89,7 +92,7 @@ Do not use real candidate or interview data until authentication, authorization,
 - The application identity is based on the provider's stable subject, never email or client-supplied identity.
 - Missing/invalid sessions fail closed.
 - Provider credentials remain server-side and are not committed.
-- Remaining authorization limitations are documented clearly.
+- Remaining limitations are documented clearly without implying workspace authorization is complete.
 
 ## Known limitations after PR #4
 
