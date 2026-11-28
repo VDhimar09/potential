@@ -9,7 +9,7 @@ export const Route = createFileRoute("/app")({
   component: AppLayout,
   beforeLoad: async () => {
     const user = await getCurrentUser();
-    if (!user) throw redirect({ to: "/sign-in" });
+    if (!user) throw redirect({ to: "/sign-in/$", params: { _splat: "" } });
     const workspace = await workspaceService.getOrCreateDefaultWorkspace();
     return { workspaceId: workspace.id, user };
   },
@@ -37,7 +37,7 @@ function AppLayout() {
   return (
     <>
       <div className="fixed right-5 top-4 z-50">
-        <UserButton afterSignOutUrl="/sign-in" />
+        <UserButton />
       </div>
       <AppShell recentCandidates={recentCandidates} />
     </>
