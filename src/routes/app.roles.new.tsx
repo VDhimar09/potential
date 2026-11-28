@@ -69,6 +69,14 @@ function CreateRole() {
   async function handleCreateRole() {
     const roleTitle = title.trim();
     if (!roleTitle || isCreating) return;
+    if (blueprint && objectives.length === 0) {
+      toast.error("Select at least one interview objective before creating this role.");
+      return;
+    }
+    if (blueprint && comps.length === 0) {
+      toast.error("Add at least one competency before creating this role.");
+      return;
+    }
 
     setIsCreating(true);
     try {
