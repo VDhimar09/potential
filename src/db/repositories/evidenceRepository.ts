@@ -10,7 +10,15 @@ async function create(data: {
   strength: Evidence["strength"];
 }): Promise<Evidence> {
   const validated = parseEvidence(data);
-  const record = await prisma.evidence.create({ data: validated });
+  const record = await prisma.evidence.create({
+    data: {
+      interviewTurn: { connect: { id: data.interviewTurnId } },
+      competency: validated.competency,
+      quote: validated.quote,
+      reasoning: validated.reasoning,
+      strength: validated.strength,
+    },
+  });
   return mapEvidence(record);
 }
 
