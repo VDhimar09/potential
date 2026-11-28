@@ -78,7 +78,9 @@ function CreateRole() {
       return;
     }
     if (blueprint && (!roleSummary.trim() || responsibilitiesText.trim().length === 0)) {
-      toast.error("Add a role summary and at least one key responsibility before creating this role.");
+      toast.error(
+        "Add a role summary and at least one key responsibility before creating this role.",
+      );
       return;
     }
 
