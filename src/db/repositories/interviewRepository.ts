@@ -30,7 +30,7 @@ async function create(data: {
   );
   const { blueprintSnapshot: _, ...interviewData } = data;
   return prisma.interview.create({
-    data: { ...interviewData, blueprintSnapshot },
+    data: { ...interviewData, blueprintSnapshot: snapshot },
   });
 }
 
