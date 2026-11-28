@@ -14,19 +14,19 @@ Create a Clerk application and copy its development keys from the Clerk dashboar
 
 ## Routes
 
-- `/sign-in` — Clerk sign-in UI.
-- `/sign-up` — Clerk account creation UI.
-- `/app` — redirects visitors without a verified session to sign-in.
+- `/sign-in` and nested paths — Clerk sign-in UI.
+- `/sign-up` and nested paths — Clerk account creation UI.
+- `/app` — verifies the session server-side and redirects visitors without a verified session to sign-in.
 - The top-right account control provides Clerk's sign-out flow.
 
-Clerk middleware verifies the session for server requests. The application adapter maps the verified Clerk subject to `AuthenticatedUser.providerUserId`. Do not accept user IDs, roles, workspace IDs, or email addresses in request payloads as identity or authorization claims.
+Clerk middleware verifies the session for server requests. The application adapter maps the verified Clerk subject to `AuthenticatedUser.providerUserId`; the server then upserts a local `User` record using the unique `(authProvider, providerUserId)` key. Email and display name are nullable metadata and are not identity keys.
+
+Do not accept user IDs, roles, workspace IDs, or email addresses in request payloads as identity or authorization claims.
 
 ## Failure behaviour
 
-Clerk middleware and server helpers require both Clerk environment variables. Missing or invalid provider configuration must be treated as an authentication failure; do not add a development bypass or mock identity. Do not log tokens, cookies, or raw provider errors.
+Clerk middleware and server helpers require both Clerk environment variables. Missing or invalid provider configuration must fail closed; do not add a development bypass or mock identity. Do not log tokens, cookies, or raw provider errors. The application does not create a parallel session cookie; Clerk manages its session-cookie lifecycle.
 
 ## Security status and next milestone
 
-This PR establishes provider session verification and the signed-in application entry point. It does **not** implement workspace membership, role-based permissions, user/workspace provisioning, or workspace-scoped repository access. Existing workspace server functions still accept workspace identifiers and must not be treated as protected by this route-level gate. Do not use real candidate or interview data until the authorization milestone replaces those paths with server-derived membership context and tests every sensitive operation.
-
-Clerk manages its own session-cookie lifecycle. Do not create a parallel application session cookie.
+This PR establishes provider session verification, local identity persistence, and the signed-in application entry point. It does **not** implement workspace membership, role-based permissions, user/workspace provisioning, or workspace-scoped repository access. Existing workspace server functions still accept workspace identifiers and must not be treated as protected by this route-level gate. Do not use real candidate or interview data until the authorization milestone replaces those paths with server-derived membership context and tests every sensitive operation.

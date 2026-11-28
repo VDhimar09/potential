@@ -1,25 +1,38 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { resolveAuthenticatedUser } from "../index.server";
 import { AuthenticationError } from "../types";
 import type { AuthenticatedUser } from "../types";
 
-describe("authentication identity contract", () => {
-  it("uses the stable provider subject as the identity key", () => {
-    const user: AuthenticatedUser = {
-      provider: "clerk",
-      providerUserId: "user_provider_subject_123",
-      email: null,
-      displayName: null,
-    };
+const validIdentity = {
+  provider: "clerk" as const,
+  providerUserId: "user_provider_subject_123",
+  email: null,
+  displayName: null,
+};
 
-    expect(user.providerUserId).toBe("user_provider_subject_123");
-    expect(user.email).toBeNull();
+describe("authentication boundary", () => {
+  it("returns no identity for an unauthenticated session", async () => {
+    const provider = { getCurrentUser: vi.fn().mockResolvedValue(null) };
+    await expect(resolveAuthenticatedUser(provider)).resolves.toBeNull();
   });
 
-  it("represents unauthenticated access as a 401 error", () => {
-    const error = new AuthenticationError();
+  it("fails closed when provider session verification throws", async () => {
+    const provider = { getCurrentUser: vi.fn().mockRejectedValue(new Error("invalid token")) };
+    await expect(resolveAuthenticatedUser(provider)).rejects.toThrow(AuthenticationError);
+    await expect(resolveAuthenticatedUser(provider)).rejects.toThrow(
+      "Unable to verify the current session.",
+    );
+  });
 
-    expect(error.name).toBe("AuthenticationError");
-    expect(error.status).toBe(401);
+  it("returns the stable provider subject for an authenticated session", async () => {
+    const provider = { getCurrentUser: vi.fn().mockResolvedValue(validIdentity) };
+    await expect(resolveAuthenticatedUser(provider)).resolves.toEqual(validIdentity);
+  });
+
+  it("does not use email as the identity key", () => {
+    const user: AuthenticatedUser = { id: "local-user-id", ...validIdentity };
+    expect(user.providerUserId).toBe("user_provider_subject_123");
+    expect(user.email).toBeNull();
   });
 });

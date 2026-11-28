@@ -1,7 +1,8 @@
 export type AuthProvider = "clerk";
 
-/** Stable identity returned only after a provider verifies the current session. */
+/** Stable application identity backed by a verified provider subject. */
 export interface AuthenticatedUser {
+  readonly id: string;
   readonly provider: AuthProvider;
   readonly providerUserId: string;
   readonly email: string | null;
