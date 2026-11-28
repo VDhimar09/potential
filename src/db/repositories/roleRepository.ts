@@ -1,5 +1,6 @@
 import { prisma } from "@/db/client";
-import type { EmploymentType, Role, RoleStatus } from "@/generated/prisma/client";
+import type { InterviewBlueprint } from "@/domain";
+import type { EmploymentType, Prisma, Role, RoleStatus } from "@/generated/prisma/client";
 
 async function create(data: {
   workspaceId: string;
@@ -7,8 +8,23 @@ async function create(data: {
   department?: string;
   employmentType?: EmploymentType;
   status?: RoleStatus;
+  blueprint?: InterviewBlueprint;
 }): Promise<Role> {
-  return prisma.role.create({ data });
+  const { blueprint, ...roleData } = data;
+  return prisma.role.create({
+    data: {
+      ...roleData,
+      ...(blueprint
+        ? {
+            roleSummary: blueprint.roleSummary,
+            keyResponsibilities: blueprint.keyResponsibilities,
+            competencies: blueprint.competencies,
+            interviewObjectives: blueprint.interviewObjectives,
+            evidencePlan: blueprint.evidencePlan as Prisma.InputJsonValue,
+          }
+        : {}),
+    },
+  });
 }
 
 async function findById(id: string): Promise<Role | null> {
