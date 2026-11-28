@@ -12,6 +12,21 @@ datasource db {
   provider = "postgresql"
 }
 
+/// Application identity keyed by the stable subject issued by the auth provider.
+/// Email is optional profile metadata and is never used as the identity key.
+model User {
+  id             String   @id @default(cuid())
+  authProvider   String
+  providerUserId String
+  email          String?
+  displayName    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([authProvider, providerUserId])
+  @@index([email])
+}
+
 model Workspace {
   id        String   @id @default(cuid())
   name      String

@@ -21,17 +21,9 @@ Do not use real candidate or interview data until authentication, authorization,
 - Fail closed when identity, membership, or workspace context cannot be verified.
 - Add automated tests for unauthenticated, cross-workspace, and privilege-escalation cases.
 
-## Recommended provider
+## Selected provider
 
-**Recommendation: Clerk** for the first implementation, subject to the maintainer confirming the provider.
-
-Rationale:
-- Managed sign-in/session infrastructure avoids building password and session security ourselves.
-- Supports email-based sign-in and account lifecycle features.
-- Provides server-side session verification and a user identity API.
-- Allows the application to keep its own workspace membership and authorization model.
-
-Provider integration must be isolated behind an application auth module so that domain services do not depend directly on provider-specific SDK details.
+**Clerk** is selected for milestone 1. The server integration is isolated behind the application auth adapter. A future provider change should only require replacing that adapter and its session middleware.
 
 ## Target architecture
 
@@ -39,7 +31,7 @@ Provider integration must be isolated behind an application auth module so that 
 2. **Authorization service** — resolves membership for the requested workspace and checks permissions.
 3. **Server-function guard** — protected server functions call the auth guard before executing domain logic.
 4. **Workspace context** — the server derives authorized workspace IDs from the authenticated identity and membership records; client input is only a requested resource/context, never authority.
-5. **Scoped repositories** — reads and writes require workspace-scoped predicates. Avoid global `findById(id)` for sensitive resources when a workspace context is available.
+5. **Scoped repositories** — reads and writes require workspace-scoped predicates.
 6. **Audit events** — security-sensitive actions should be logged with actor, workspace, action, resource, and timestamp without recording candidate/interview content.
 
 ## Data model changes expected
@@ -47,10 +39,7 @@ Provider integration must be isolated behind an application auth module so that 
 - Add an application user identity record linked to the provider's stable subject.
 - Add a unique user ID to workspace membership; do not rely on mutable email as the authorization key.
 - Preserve workspace membership roles: OWNER, ADMIN, INTERVIEWER.
-- Define permissions explicitly and test them. Suggested initial policy:
-  - OWNER: all workspace administration and data operations.
-  - ADMIN: member management and workspace data operations, except ownership transfer/deletion.
-  - INTERVIEWER: read workspace roles/candidates/interviews and create/update interview evidence according to product policy; no membership or workspace administration.
+- Define permissions explicitly and test them.
 - Define membership invitation and removal flows separately from authentication.
 
 ## Security requirements
@@ -67,15 +56,15 @@ Provider integration must be isolated behind an application auth module so that 
 
 ## Implementation sequence
 
-### Milestone 1 — Authentication foundation
-- Confirm provider.
-- Add provider SDK and server-side session verification.
-- Add auth adapter and typed identity.
-- Add sign-in/sign-out routes and protected app shell.
-- Add tests for missing/invalid session and identity mapping.
+### Milestone 1 — Authentication foundation (PR #4)
+- Add Clerk server middleware and CSRF protection for server functions.
+- Add provider-isolated identity adapter and typed authenticated identity.
+- Add the local User model keyed by provider + provider subject; email remains optional profile metadata.
+- Add sign-in/sign-up routes and a protected application entry point.
+- Test identity mapping and unauthenticated boundaries.
 
-### Milestone 2 — Workspace membership
-- Add User model and membership foreign key.
+### Milestone 2 — Workspace membership (next PR)
+- Link WorkspaceMember to User by stable internal user ID.
 - Create first-user/workspace bootstrap flow.
 - Replace default shared workspace resolution.
 - Add invitation flow with safe token handling and expiry.
@@ -89,20 +78,19 @@ Provider integration must be isolated behind an application auth module so that 
 
 ### Milestone 4 — Security hardening
 - Audit logging for sensitive actions.
-- Rate limiting, CSRF/session review, secret management, and deployment headers.
+- Rate limiting, abuse controls, secret management, and deployment headers.
 - Data retention/deletion controls and privacy review.
 - Dependency and security scanning in CI.
 - Threat model review before real-data pilot.
 
 ## Acceptance criteria
 
-- Anonymous requests cannot access protected workspace data or perform mutations.
-- A user cannot access another workspace by changing IDs in a request.
-- A user cannot elevate their role by changing payloads.
-- All workspace-scoped service/server-function paths have a consistent authorization guard.
-- Tests cover unauthenticated, non-member, member, and role-based scenarios.
-- Documentation clearly states remaining limitations and does not imply production readiness.
+- The server verifies identity through Clerk before allowing entry to the protected app route.
+- The application identity is based on the provider's stable subject, never email or client-supplied identity.
+- Missing/invalid sessions fail closed.
+- Provider credentials remain server-side and are not committed.
+- Remaining authorization limitations are documented clearly.
 
-## Known limitations
+## Known limitations after PR #4
 
-This document is a design/roadmap only. It does not implement authentication, authorization, invitations, audit logging, rate limiting, or production security controls.
+This milestone does **not** implement workspace membership, ownership, ADMIN/INTERVIEWER permissions, user/workspace provisioning, workspace-scoped repository access, audit logging, rate limiting, or a full IDOR defence. Existing workspace server functions still accept workspace identifiers and are not yet protected by membership checks. Do not use real candidate or interview data until the authorization milestone has replaced those paths with server-derived membership context and tests every sensitive operation.
