@@ -20,7 +20,7 @@ async function create(data: {
             keyResponsibilities: blueprint.keyResponsibilities,
             competencies: blueprint.competencies,
             interviewObjectives: blueprint.interviewObjectives,
-            evidencePlan: blueprint.evidencePlan as Prisma.InputJsonValue,
+            evidencePlan: blueprint.evidencePlan as unknown as Prisma.InputJsonValue,
           }
         : {}),
     },
