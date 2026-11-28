@@ -9,9 +9,9 @@ export { AuthenticationError } from "./types";
 export type { AuthenticatedUser } from "./types";
 
 /** Resolve provider identity and convert SDK failures into a safe auth error. */
-export async function resolveAuthenticatedUser(
-  provider: { getCurrentUser(): Promise<Omit<AuthenticatedUser, "id"> | null> },
-): Promise<Omit<AuthenticatedUser, "id"> | null> {
+export async function resolveAuthenticatedUser(provider: {
+  getCurrentUser(): Promise<Omit<AuthenticatedUser, "id"> | null>;
+}): Promise<Omit<AuthenticatedUser, "id"> | null> {
   try {
     return await provider.getCurrentUser();
   } catch {
