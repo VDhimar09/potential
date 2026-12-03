@@ -15,13 +15,18 @@ datasource db {
 /// Application identity keyed by the stable subject issued by the auth provider.
 /// Email is optional profile metadata and is never used as the identity key.
 model User {
-  id             String   @id @default(cuid())
-  authProvider   String
-  providerUserId String
-  email          String?
-  displayName    String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id                   String            @id @default(cuid())
+  authProvider         String
+  providerUserId       String
+  email                String?
+  displayName          String?
+  /// Set during the future membership bootstrap flow. It is nullable so
+  /// existing users and legacy workspace data can migrate without a backfill.
+  bootstrapWorkspaceId String?           @unique
+  bootstrapWorkspace   Workspace?        @relation("UserBootstrapWorkspace", fields: [bootstrapWorkspaceId], references: [id], onDelete: SetNull)
+  workspaceMemberships WorkspaceMember[]
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
 
   @@unique([authProvider, providerUserId])
   @@index([email])
@@ -34,10 +39,11 @@ model Workspace {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  members    WorkspaceMember[]
-  roles      Role[]
-  candidates Candidate[]
-  interviews Interview[]
+  members       WorkspaceMember[]
+  bootstrapUser User?             @relation("UserBootstrapWorkspace")
+  roles         Role[]
+  candidates    Candidate[]
+  interviews    Interview[]
 }
 
 enum WorkspaceMemberRole {
@@ -50,6 +56,11 @@ model WorkspaceMember {
   id          String              @id @default(cuid())
   workspaceId String
   workspace   Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  /// Nullable during the additive migration. Only future linked records may
+  /// be used for authorization; legacy email-based rows are intentionally not
+  /// backfilled or treated as identity grants.
+  userId      String?
+  user        User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   name        String
   email       String
   role        WorkspaceMemberRole @default(INTERVIEWER)
@@ -57,6 +68,8 @@ model WorkspaceMember {
   updatedAt   DateTime            @updatedAt
 
   @@unique([workspaceId, email])
+  @@unique([workspaceId, userId])
+  @@index([userId])
 }
 
 enum EmploymentType {
