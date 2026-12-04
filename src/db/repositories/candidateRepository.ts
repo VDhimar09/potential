@@ -15,8 +15,8 @@ async function create(data: {
   return prisma.candidate.create({ data });
 }
 
-async function findById(id: string): Promise<Candidate | null> {
-  return prisma.candidate.findUnique({ where: { id } });
+async function findByIdInWorkspace(id: string, workspaceId: string): Promise<Candidate | null> {
+  return prisma.candidate.findFirst({ where: { id, workspaceId } });
 }
 
 /** Ordered newest-first so a workspace's most recently added candidates list first. */
@@ -27,13 +27,21 @@ async function findByWorkspace(workspaceId: string): Promise<Candidate[]> {
   });
 }
 
-async function updateStatus(id: string, status: CandidateStatus): Promise<Candidate> {
-  return prisma.candidate.update({ where: { id }, data: { status } });
+async function updateStatusInWorkspace(
+  id: string,
+  workspaceId: string,
+  status: CandidateStatus,
+): Promise<Candidate | null> {
+  const result = await prisma.candidate.updateMany({
+    where: { id, workspaceId },
+    data: { status },
+  });
+  return result.count ? findByIdInWorkspace(id, workspaceId) : null;
 }
 
 export const candidateRepository = {
   create,
-  findById,
+  findByIdInWorkspace,
   findByWorkspace,
-  updateStatus,
+  updateStatusInWorkspace,
 };

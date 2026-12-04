@@ -18,11 +18,9 @@ import { candidateService } from "@/services/candidateService";
 import type { Candidate } from "@/generated/prisma/client";
 
 export function NewCandidateDialog({
-  workspaceId,
   trigger,
   onCreated,
 }: {
-  workspaceId: string;
   trigger?: ReactNode;
   onCreated?: (candidate: Candidate) => void;
 }) {
@@ -42,7 +40,6 @@ export function NewCandidateDialog({
     setIsSubmitting(true);
     try {
       const candidate = await candidateService.createCandidate({
-        workspaceId,
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: email.trim(),

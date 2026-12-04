@@ -7,7 +7,7 @@ import { NewCandidateDialog } from "@/components/potential/NewCandidateDialog";
 export const Route = createFileRoute("/app/candidates/")({
   component: CandidatesIndex,
   loader: async ({ context }) => {
-    const candidates = await candidateService.listCandidates({ workspaceId: context.workspaceId });
+    const candidates = await candidateService.listCandidates({});
     return { candidates };
   },
   head: () => ({
@@ -20,7 +20,6 @@ export const Route = createFileRoute("/app/candidates/")({
 
 function CandidatesIndex() {
   const { candidates } = Route.useLoaderData();
-  const { workspaceId } = Route.useRouteContext();
 
   return (
     <div className="relative">
@@ -39,7 +38,7 @@ function CandidatesIndex() {
               Candidates
             </h1>
           </div>
-          <NewCandidateDialog workspaceId={workspaceId} />
+          <NewCandidateDialog />
         </div>
 
         <div className="mt-12">
@@ -48,7 +47,7 @@ function CandidatesIndex() {
               icon={Users}
               title="No candidates yet"
               description="Add a candidate to start scheduling interviews with them."
-              action={<NewCandidateDialog workspaceId={workspaceId} />}
+              action={<NewCandidateDialog />}
             />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">

@@ -25,7 +25,6 @@ import { interviewService } from "@/services/interviewService";
 import type { Candidate, Interview, Role } from "@/generated/prisma/client";
 
 export function NewInterviewDialog({
-  workspaceId,
   roles,
   candidates,
   defaultRoleId,
@@ -33,7 +32,6 @@ export function NewInterviewDialog({
   trigger,
   onCreated,
 }: {
-  workspaceId: string;
   roles: Role[];
   candidates: Candidate[];
   defaultRoleId?: string;
@@ -57,7 +55,6 @@ export function NewInterviewDialog({
     setIsSubmitting(true);
     try {
       const interview = await interviewService.createInterview({
-        workspaceId,
         roleId,
         candidateId,
         scheduledAt: scheduledAt ? new Date(scheduledAt) : undefined,

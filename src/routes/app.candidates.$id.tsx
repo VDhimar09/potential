@@ -15,7 +15,7 @@ export const Route = createFileRoute("/app/candidates/$id")({
     if (!candidate) throw notFound();
     const [interviews, roles] = await Promise.all([
       interviewService.listInterviewsByCandidate({ candidateId: params.id }),
-      roleService.listRoles({ workspaceId: context.workspaceId }),
+      roleService.listRoles({}),
     ]);
     return { candidate, interviews, roles };
   },
@@ -39,7 +39,6 @@ const STATUS_GROUP_DOT: Record<string, string> = {
 
 function CandidateDetail() {
   const { candidate, interviews, roles } = Route.useLoaderData();
-  const { workspaceId } = Route.useRouteContext();
 
   return (
     <div className="relative">
@@ -76,7 +75,6 @@ function CandidateDetail() {
             <div className="mt-3 text-[15px] text-muted-foreground">{candidate.email}</div>
           </div>
           <NewInterviewDialog
-            workspaceId={workspaceId}
             roles={roles}
             candidates={[candidate]}
             defaultCandidateId={candidate.id}

@@ -5,6 +5,11 @@ import {
   type InterviewWithRelations,
 } from "@/db/repositories/interviewRepository";
 import type { Interview } from "@/generated/prisma/client";
+import {
+  requireWorkspaceContext,
+  WorkspaceAuthorizationError,
+  WorkspaceResourceNotFoundError,
+} from "@/lib/auth/workspace-context.server";
 
 /**
  * Thrown by the service layer whenever an interview operation fails —
@@ -18,6 +23,17 @@ export class InterviewServiceError extends Error {
   }
 }
 
+function preserveInterviewAccessError(error: unknown, message: string): never {
+  if (
+    error instanceof WorkspaceAuthorizationError ||
+    error instanceof WorkspaceResourceNotFoundError ||
+    error instanceof InterviewServiceError
+  ) {
+    throw error;
+  }
+  throw new InterviewServiceError(message, error);
+}
+
 const interviewStatusSchema = z.enum([
   "DRAFT",
   "SCHEDULED",
@@ -29,7 +45,6 @@ const interviewStatusSchema = z.enum([
 ]);
 
 const createInterviewInputSchema = z.object({
-  workspaceId: z.string().min(1),
   roleId: z.string().min(1),
   candidateId: z.string().min(1),
   scheduledAt: z.coerce.date().optional(),
@@ -46,9 +61,10 @@ const createInterviewServerFn = createServerFn({ method: "POST" })
   .validator(createInterviewInputSchema)
   .handler(async ({ data }): Promise<Interview> => {
     try {
-      return await interviewRepository.create(data);
+      const workspace = await requireWorkspaceContext();
+      return await interviewRepository.create({ ...data, workspaceId: workspace.workspaceId });
     } catch (error) {
-      throw new InterviewServiceError("Potential couldn't create that interview.", error);
+      preserveInterviewAccessError(error, "Potential couldn't create that interview.");
     }
   });
 
@@ -60,12 +76,11 @@ async function createInterview(input: CreateInterviewInput): Promise<Interview> 
   try {
     return await createInterviewServerFn({ data: input });
   } catch (error) {
-    if (error instanceof InterviewServiceError) throw error;
-    throw new InterviewServiceError("Potential couldn't create that interview.", error);
+    preserveInterviewAccessError(error, "Potential couldn't create that interview.");
   }
 }
 
-const listInterviewsInputSchema = z.object({ workspaceId: z.string().min(1) });
+const listInterviewsInputSchema = z.object({});
 
 export type ListInterviewsInput = z.infer<typeof listInterviewsInputSchema>;
 
@@ -73,12 +88,10 @@ const listInterviewsServerFn = createServerFn({ method: "POST" })
   .validator(listInterviewsInputSchema)
   .handler(async ({ data }): Promise<InterviewWithRelations[]> => {
     try {
-      return await interviewRepository.findByWorkspace(data.workspaceId);
+      const workspace = await requireWorkspaceContext();
+      return await interviewRepository.findByWorkspace(workspace.workspaceId);
     } catch (error) {
-      throw new InterviewServiceError(
-        "Potential couldn't load that workspace's interviews.",
-        error,
-      );
+      preserveInterviewAccessError(error, "Potential couldn't load that workspace's interviews.");
     }
   });
 
@@ -86,8 +99,7 @@ async function listInterviews(input: ListInterviewsInput): Promise<InterviewWith
   try {
     return await listInterviewsServerFn({ data: input });
   } catch (error) {
-    if (error instanceof InterviewServiceError) throw error;
-    throw new InterviewServiceError("Potential couldn't load that workspace's interviews.", error);
+    preserveInterviewAccessError(error, "Potential couldn't load that workspace's interviews.");
   }
 }
 
@@ -99,9 +111,10 @@ const listInterviewsByRoleServerFn = createServerFn({ method: "POST" })
   .validator(listInterviewsByRoleInputSchema)
   .handler(async ({ data }): Promise<InterviewWithRelations[]> => {
     try {
-      return await interviewRepository.findByRole(data.roleId);
+      const workspace = await requireWorkspaceContext();
+      return await interviewRepository.findByRoleInWorkspace(data.roleId, workspace.workspaceId);
     } catch (error) {
-      throw new InterviewServiceError("Potential couldn't load that role's interviews.", error);
+      preserveInterviewAccessError(error, "Potential couldn't load that role's interviews.");
     }
   });
 
@@ -111,8 +124,7 @@ async function listInterviewsByRole(
   try {
     return await listInterviewsByRoleServerFn({ data: input });
   } catch (error) {
-    if (error instanceof InterviewServiceError) throw error;
-    throw new InterviewServiceError("Potential couldn't load that role's interviews.", error);
+    preserveInterviewAccessError(error, "Potential couldn't load that role's interviews.");
   }
 }
 
@@ -124,12 +136,13 @@ const listInterviewsByCandidateServerFn = createServerFn({ method: "POST" })
   .validator(listInterviewsByCandidateInputSchema)
   .handler(async ({ data }): Promise<InterviewWithRelations[]> => {
     try {
-      return await interviewRepository.findByCandidate(data.candidateId);
-    } catch (error) {
-      throw new InterviewServiceError(
-        "Potential couldn't load that candidate's interviews.",
-        error,
+      const workspace = await requireWorkspaceContext();
+      return await interviewRepository.findByCandidateInWorkspace(
+        data.candidateId,
+        workspace.workspaceId,
       );
+    } catch (error) {
+      preserveInterviewAccessError(error, "Potential couldn't load that candidate's interviews.");
     }
   });
 
@@ -139,8 +152,7 @@ async function listInterviewsByCandidate(
   try {
     return await listInterviewsByCandidateServerFn({ data: input });
   } catch (error) {
-    if (error instanceof InterviewServiceError) throw error;
-    throw new InterviewServiceError("Potential couldn't load that candidate's interviews.", error);
+    preserveInterviewAccessError(error, "Potential couldn't load that candidate's interviews.");
   }
 }
 
@@ -152,9 +164,10 @@ const getInterviewServerFn = createServerFn({ method: "POST" })
   .validator(getInterviewInputSchema)
   .handler(async ({ data }): Promise<InterviewWithRelations | null> => {
     try {
-      return await interviewRepository.findById(data.interviewId);
+      const workspace = await requireWorkspaceContext();
+      return await interviewRepository.findByIdInWorkspace(data.interviewId, workspace.workspaceId);
     } catch (error) {
-      throw new InterviewServiceError("Potential couldn't load that interview.", error);
+      preserveInterviewAccessError(error, "Potential couldn't load that interview.");
     }
   });
 
@@ -162,8 +175,7 @@ async function getInterview(input: GetInterviewInput): Promise<InterviewWithRela
   try {
     return await getInterviewServerFn({ data: input });
   } catch (error) {
-    if (error instanceof InterviewServiceError) throw error;
-    throw new InterviewServiceError("Potential couldn't load that interview.", error);
+    preserveInterviewAccessError(error, "Potential couldn't load that interview.");
   }
 }
 
@@ -178,9 +190,16 @@ const updateInterviewStatusServerFn = createServerFn({ method: "POST" })
   .validator(updateInterviewStatusInputSchema)
   .handler(async ({ data }): Promise<Interview> => {
     try {
-      return await interviewRepository.updateStatus(data.interviewId, data.status);
+      const workspace = await requireWorkspaceContext();
+      const interview = await interviewRepository.updateStatusInWorkspace(
+        data.interviewId,
+        workspace.workspaceId,
+        data.status,
+      );
+      if (!interview) throw new WorkspaceResourceNotFoundError();
+      return interview;
     } catch (error) {
-      throw new InterviewServiceError("Potential couldn't update that interview's status.", error);
+      preserveInterviewAccessError(error, "Potential couldn't update that interview's status.");
     }
   });
 
@@ -188,8 +207,7 @@ async function updateInterviewStatus(input: UpdateInterviewStatusInput): Promise
   try {
     return await updateInterviewStatusServerFn({ data: input });
   } catch (error) {
-    if (error instanceof InterviewServiceError) throw error;
-    throw new InterviewServiceError("Potential couldn't update that interview's status.", error);
+    preserveInterviewAccessError(error, "Potential couldn't update that interview's status.");
   }
 }
 

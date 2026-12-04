@@ -16,9 +16,9 @@ export const Route = createFileRoute("/app/interviews/")({
   component: InterviewsIndex,
   loader: async ({ context }) => {
     const [interviews, roles, candidates] = await Promise.all([
-      interviewService.listInterviews({ workspaceId: context.workspaceId }),
-      roleService.listRoles({ workspaceId: context.workspaceId }),
-      candidateService.listCandidates({ workspaceId: context.workspaceId }),
+      interviewService.listInterviews({}),
+      roleService.listRoles({}),
+      candidateService.listCandidates({}),
     ]);
     return { interviews, roles, candidates };
   },
@@ -34,7 +34,6 @@ const GROUPS: InterviewStatusGroup[] = ["draft", "in_progress", "completed"];
 
 function InterviewsIndex() {
   const { interviews, roles, candidates } = Route.useLoaderData();
-  const { workspaceId } = Route.useRouteContext();
 
   const byGroup: Record<InterviewStatusGroup, InterviewWithRelations[]> = {
     draft: [],
@@ -62,7 +61,7 @@ function InterviewsIndex() {
               Interviews
             </h1>
           </div>
-          <NewInterviewDialog workspaceId={workspaceId} roles={roles} candidates={candidates} />
+          <NewInterviewDialog roles={roles} candidates={candidates} />
         </div>
 
         <div className="mt-12">
@@ -71,13 +70,7 @@ function InterviewsIndex() {
               icon={MessageSquare}
               title="No interviews yet"
               description="Pair a candidate with a role to schedule your first interview."
-              action={
-                <NewInterviewDialog
-                  workspaceId={workspaceId}
-                  roles={roles}
-                  candidates={candidates}
-                />
-              }
+              action={<NewInterviewDialog roles={roles} candidates={candidates} />}
             />
           ) : (
             <div className="space-y-12">

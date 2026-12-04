@@ -71,8 +71,11 @@ async function findSessionById(id: string): Promise<InterviewSession | null> {
   return record ? mapInterview(record) : null;
 }
 
-async function findById(id: string): Promise<InterviewWithRelations | null> {
-  return prisma.interview.findUnique({ where: { id }, include: withRoleAndCandidate });
+async function findByIdInWorkspace(
+  id: string,
+  workspaceId: string,
+): Promise<InterviewWithRelations | null> {
+  return prisma.interview.findFirst({ where: { id, workspaceId }, include: withRoleAndCandidate });
 }
 
 /** Ordered newest-first so a workspace's most recently created interviews list first. */
@@ -85,18 +88,24 @@ async function findByWorkspace(workspaceId: string): Promise<InterviewWithRelati
 }
 
 /** Ordered newest-first so a role's most recently created interviews list first. */
-async function findByRole(roleId: string): Promise<InterviewWithRelations[]> {
+async function findByRoleInWorkspace(
+  roleId: string,
+  workspaceId: string,
+): Promise<InterviewWithRelations[]> {
   return prisma.interview.findMany({
-    where: { roleId },
+    where: { roleId, workspaceId },
     include: withRoleAndCandidate,
     orderBy: { createdAt: "desc" },
   });
 }
 
 /** Ordered newest-first so a candidate's most recently created interviews list first. */
-async function findByCandidate(candidateId: string): Promise<InterviewWithRelations[]> {
+async function findByCandidateInWorkspace(
+  candidateId: string,
+  workspaceId: string,
+): Promise<InterviewWithRelations[]> {
   return prisma.interview.findMany({
-    where: { candidateId },
+    where: { candidateId, workspaceId },
     include: withRoleAndCandidate,
     orderBy: { createdAt: "desc" },
   });
@@ -108,7 +117,11 @@ async function findByCandidate(candidateId: string): Promise<InterviewWithRelati
  * the interview timeline can be shown without re-deriving it from status
  * history.
  */
-async function updateStatus(id: string, status: InterviewStatus): Promise<Interview> {
+async function updateStatusInWorkspace(
+  id: string,
+  workspaceId: string,
+  status: InterviewStatus,
+): Promise<Interview | null> {
   const data: Prisma.InterviewUpdateInput = { status };
   if (status === "IN_PROGRESS") {
     data.startedAt = new Date();
@@ -120,15 +133,16 @@ async function updateStatus(id: string, status: InterviewStatus): Promise<Interv
   ) {
     data.completedAt = new Date();
   }
-  return prisma.interview.update({ where: { id }, data });
+  const result = await prisma.interview.updateMany({ where: { id, workspaceId }, data });
+  return result.count ? prisma.interview.findFirst({ where: { id, workspaceId } }) : null;
 }
 
 export const interviewRepository = {
   create,
   findSessionById,
-  findById,
+  findByIdInWorkspace,
   findByWorkspace,
-  findByRole,
-  findByCandidate,
-  updateStatus,
+  findByRoleInWorkspace,
+  findByCandidateInWorkspace,
+  updateStatusInWorkspace,
 };
