@@ -27,8 +27,8 @@ async function create(data: {
   });
 }
 
-async function findById(id: string): Promise<Role | null> {
-  return prisma.role.findUnique({ where: { id } });
+async function findByIdInWorkspace(id: string, workspaceId: string): Promise<Role | null> {
+  return prisma.role.findFirst({ where: { id, workspaceId } });
 }
 
 /** Ordered newest-first so a workspace's most recently opened roles list first. */
@@ -39,13 +39,18 @@ async function findByWorkspace(workspaceId: string): Promise<Role[]> {
   });
 }
 
-async function updateStatus(id: string, status: RoleStatus): Promise<Role> {
-  return prisma.role.update({ where: { id }, data: { status } });
+async function updateStatusInWorkspace(
+  id: string,
+  workspaceId: string,
+  status: RoleStatus,
+): Promise<Role | null> {
+  const result = await prisma.role.updateMany({ where: { id, workspaceId }, data: { status } });
+  return result.count ? findByIdInWorkspace(id, workspaceId) : null;
 }
 
 export const roleRepository = {
   create,
-  findById,
+  findByIdInWorkspace,
   findByWorkspace,
-  updateStatus,
+  updateStatusInWorkspace,
 };

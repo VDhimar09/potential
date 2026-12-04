@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/app/roles/")({
   component: RolesIndex,
   loader: async ({ context }) => {
-    const roles = await roleService.listRoles({ workspaceId: context.workspaceId });
+    const roles = await roleService.listRoles({});
     return { roles };
   },
   head: () => ({

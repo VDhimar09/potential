@@ -24,7 +24,6 @@ export const Route = createFileRoute("/app/roles/new")({
 });
 
 function CreateRole() {
-  const { workspaceId } = Route.useRouteContext();
   const navigate = useNavigate();
   const router = useRouter();
   const [title, setTitle] = useState("Staff Engineer, Platform");
@@ -111,7 +110,6 @@ function CreateRole() {
           }
         : undefined;
       const role = await roleService.createRole({
-        workspaceId,
         title: roleTitle,
         blueprint: editedBlueprint,
       });

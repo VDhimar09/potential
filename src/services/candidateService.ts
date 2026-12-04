@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { candidateRepository } from "@/db/repositories/candidateRepository";
+import {
+  requireWorkspaceContext,
+  WorkspaceAuthorizationError,
+  WorkspaceResourceNotFoundError,
+} from "@/lib/auth/workspace-context.server";
 import type { Candidate } from "@/generated/prisma/client";
 
 /**
@@ -15,6 +20,17 @@ export class CandidateServiceError extends Error {
   }
 }
 
+function preserveCandidateAccessError(error: unknown, message: string): never {
+  if (
+    error instanceof WorkspaceAuthorizationError ||
+    error instanceof WorkspaceResourceNotFoundError ||
+    error instanceof CandidateServiceError
+  ) {
+    throw error;
+  }
+  throw new CandidateServiceError(message, error);
+}
+
 const candidateStatusSchema = z.enum([
   "NEW",
   "SCREENING",
@@ -26,7 +42,6 @@ const candidateStatusSchema = z.enum([
 ]);
 
 const createCandidateInputSchema = z.object({
-  workspaceId: z.string().min(1),
   firstName: z.string().min(1),
   lastName: z.string().min(1),
   email: z.string().email(),
@@ -47,9 +62,10 @@ const createCandidateServerFn = createServerFn({ method: "POST" })
   .validator(createCandidateInputSchema)
   .handler(async ({ data }): Promise<Candidate> => {
     try {
-      return await candidateRepository.create(data);
+      const workspace = await requireWorkspaceContext();
+      return await candidateRepository.create({ ...data, workspaceId: workspace.workspaceId });
     } catch (error) {
-      throw new CandidateServiceError("Potential couldn't create that candidate.", error);
+      preserveCandidateAccessError(error, "Potential couldn't create that candidate.");
     }
   });
 
@@ -61,12 +77,11 @@ async function createCandidate(input: CreateCandidateInput): Promise<Candidate> 
   try {
     return await createCandidateServerFn({ data: input });
   } catch (error) {
-    if (error instanceof CandidateServiceError) throw error;
-    throw new CandidateServiceError("Potential couldn't create that candidate.", error);
+    preserveCandidateAccessError(error, "Potential couldn't create that candidate.");
   }
 }
 
-const listCandidatesInputSchema = z.object({ workspaceId: z.string().min(1) });
+const listCandidatesInputSchema = z.object({});
 
 export type ListCandidatesInput = z.infer<typeof listCandidatesInputSchema>;
 
@@ -74,12 +89,10 @@ const listCandidatesServerFn = createServerFn({ method: "POST" })
   .validator(listCandidatesInputSchema)
   .handler(async ({ data }): Promise<Candidate[]> => {
     try {
-      return await candidateRepository.findByWorkspace(data.workspaceId);
+      const workspace = await requireWorkspaceContext();
+      return await candidateRepository.findByWorkspace(workspace.workspaceId);
     } catch (error) {
-      throw new CandidateServiceError(
-        "Potential couldn't load that workspace's candidates.",
-        error,
-      );
+      preserveCandidateAccessError(error, "Potential couldn't load that workspace's candidates.");
     }
   });
 
@@ -87,8 +100,7 @@ async function listCandidates(input: ListCandidatesInput): Promise<Candidate[]> 
   try {
     return await listCandidatesServerFn({ data: input });
   } catch (error) {
-    if (error instanceof CandidateServiceError) throw error;
-    throw new CandidateServiceError("Potential couldn't load that workspace's candidates.", error);
+    preserveCandidateAccessError(error, "Potential couldn't load that workspace's candidates.");
   }
 }
 
@@ -100,9 +112,10 @@ const getCandidateServerFn = createServerFn({ method: "POST" })
   .validator(getCandidateInputSchema)
   .handler(async ({ data }): Promise<Candidate | null> => {
     try {
-      return await candidateRepository.findById(data.candidateId);
+      const workspace = await requireWorkspaceContext();
+      return await candidateRepository.findByIdInWorkspace(data.candidateId, workspace.workspaceId);
     } catch (error) {
-      throw new CandidateServiceError("Potential couldn't load that candidate.", error);
+      preserveCandidateAccessError(error, "Potential couldn't load that candidate.");
     }
   });
 
@@ -110,8 +123,7 @@ async function getCandidate(input: GetCandidateInput): Promise<Candidate | null>
   try {
     return await getCandidateServerFn({ data: input });
   } catch (error) {
-    if (error instanceof CandidateServiceError) throw error;
-    throw new CandidateServiceError("Potential couldn't load that candidate.", error);
+    preserveCandidateAccessError(error, "Potential couldn't load that candidate.");
   }
 }
 
@@ -126,9 +138,16 @@ const updateCandidateStatusServerFn = createServerFn({ method: "POST" })
   .validator(updateCandidateStatusInputSchema)
   .handler(async ({ data }): Promise<Candidate> => {
     try {
-      return await candidateRepository.updateStatus(data.candidateId, data.status);
+      const workspace = await requireWorkspaceContext();
+      const candidate = await candidateRepository.updateStatusInWorkspace(
+        data.candidateId,
+        workspace.workspaceId,
+        data.status,
+      );
+      if (!candidate) throw new WorkspaceResourceNotFoundError();
+      return candidate;
     } catch (error) {
-      throw new CandidateServiceError("Potential couldn't update that candidate's status.", error);
+      preserveCandidateAccessError(error, "Potential couldn't update that candidate's status.");
     }
   });
 
@@ -136,8 +155,7 @@ async function updateCandidateStatus(input: UpdateCandidateStatusInput): Promise
   try {
     return await updateCandidateStatusServerFn({ data: input });
   } catch (error) {
-    if (error instanceof CandidateServiceError) throw error;
-    throw new CandidateServiceError("Potential couldn't update that candidate's status.", error);
+    preserveCandidateAccessError(error, "Potential couldn't update that candidate's status.");
   }
 }
 

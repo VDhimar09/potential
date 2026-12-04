@@ -22,9 +22,9 @@ export const Route = createFileRoute("/app/")({
   component: HomeWorkspace,
   loader: async ({ context }) => {
     const [roles, candidates, interviews] = await Promise.all([
-      roleService.listRoles({ workspaceId: context.workspaceId }),
-      candidateService.listCandidates({ workspaceId: context.workspaceId }),
-      interviewService.listInterviews({ workspaceId: context.workspaceId }),
+      roleService.listRoles({}),
+      candidateService.listCandidates({}),
+      interviewService.listInterviews({}),
     ]);
     return {
       recentRoles: roles.slice(0, 4),

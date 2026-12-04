@@ -2,21 +2,19 @@ import { UserButton } from "@clerk/tanstack-react-start";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AppShell } from "@/components/potential/AppShell";
 import { getCurrentUser } from "@/lib/auth/index.server";
+import { getCurrentWorkspaceContext } from "@/lib/auth/workspace-context.server";
 import { candidateService } from "@/services/candidateService";
-import { workspaceService } from "@/services/workspaceService";
 
 export const Route = createFileRoute("/app")({
   component: AppLayout,
   beforeLoad: async () => {
     const user = await getCurrentUser();
     if (!user) throw redirect({ to: "/sign-in/$", params: { _splat: "" } });
-    const workspace = await workspaceService.getOrCreateDefaultWorkspace();
-    return { workspaceId: workspace.id, user };
+    const workspace = await getCurrentWorkspaceContext();
+    return { workspace, user };
   },
   loader: async ({ context }) => {
-    const candidates = await candidateService.listCandidates({
-      workspaceId: context.workspaceId,
-    });
+    const candidates = await candidateService.listCandidates({});
     return { recentCandidates: candidates.slice(0, 5) };
   },
   headers: () => ({ "Cache-Control": "private, no-store" }),
