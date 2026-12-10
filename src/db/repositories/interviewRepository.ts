@@ -1,7 +1,7 @@
 import { prisma } from "@/db/client";
-import type { InterviewBlueprint, InterviewSession } from "@/domain";
+import type { InterviewBlueprint } from "@/domain";
 import type { Interview, InterviewStatus, Prisma } from "@/generated/prisma/client";
-import { mapInterview, parseBlueprintSnapshot } from "./sessionMappers";
+import { parseBlueprintSnapshot } from "./sessionMappers";
 
 /**
  * Every interview view in the UI needs to show who and what it's for, so
@@ -64,11 +64,6 @@ function blueprintSnapshotFromRoleRecord(role: {
     interviewObjectives: role.interviewObjectives,
     evidencePlan: role.evidencePlan,
   });
-}
-
-async function findSessionById(id: string): Promise<InterviewSession | null> {
-  const record = await prisma.interview.findUnique({ where: { id } });
-  return record ? mapInterview(record) : null;
 }
 
 async function findByIdInWorkspace(
@@ -139,7 +134,6 @@ async function updateStatusInWorkspace(
 
 export const interviewRepository = {
   create,
-  findSessionById,
   findByIdInWorkspace,
   findByWorkspace,
   findByRoleInWorkspace,

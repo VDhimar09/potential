@@ -30,4 +30,11 @@ async function findByInterview(interviewId: string): Promise<Evidence[]> {
   return records.map(mapEvidence);
 }
 
-export const evidenceRepository = { create, findByInterview };
+async function findByIdInInterview(id: string, interviewId: string): Promise<Evidence | null> {
+  const record = await prisma.evidence.findFirst({
+    where: { id, interviewTurn: { interviewId } },
+  });
+  return record ? mapEvidence(record) : null;
+}
+
+export const evidenceRepository = { create, findByInterview, findByIdInInterview };

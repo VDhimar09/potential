@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   turnCreate: vi.fn(),
   turnFindMany: vi.fn(),
+  turnFindFirst: vi.fn(),
   evidenceCreate: vi.fn(),
   evidenceFindMany: vi.fn(),
+  evidenceFindFirst: vi.fn(),
   analysisCreate: vi.fn(),
   analysisFindFirst: vi.fn(),
   analysisFindMany: vi.fn(),
@@ -18,8 +20,16 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/db/client", () => ({
   prisma: {
-    interviewTurn: { create: mocks.turnCreate, findMany: mocks.turnFindMany },
-    evidence: { create: mocks.evidenceCreate, findMany: mocks.evidenceFindMany },
+    interviewTurn: {
+      create: mocks.turnCreate,
+      findMany: mocks.turnFindMany,
+      findFirst: mocks.turnFindFirst,
+    },
+    evidence: {
+      create: mocks.evidenceCreate,
+      findMany: mocks.evidenceFindMany,
+      findFirst: mocks.evidenceFindFirst,
+    },
     evidenceGapAnalysis: {
       create: mocks.analysisCreate,
       findFirst: mocks.analysisFindFirst,
@@ -64,6 +74,7 @@ const gapAnalysis = {
 describe("session repositories", () => {
   it("creates and orders turns with nested evidence", async () => {
     mocks.turnCreate.mockResolvedValue({
+      id: "turn-created",
       turnIndex: 1,
       question: "Q",
       response: "A",
@@ -72,6 +83,7 @@ describe("session repositories", () => {
     });
     mocks.turnFindMany.mockResolvedValue([
       {
+        id: "turn-first",
         turnIndex: 0,
         question: "First",
         response: "A",
@@ -79,6 +91,7 @@ describe("session repositories", () => {
         evidence: [],
       },
       {
+        id: "turn-second",
         turnIndex: 1,
         question: "Second",
         response: "B",
@@ -87,7 +100,7 @@ describe("session repositories", () => {
       },
     ]);
 
-    await interviewTurnRepository.create({
+    const createdTurn = await interviewTurnRepository.create({
       interviewId: "i1",
       turnIndex: 1,
       question: "Q",
@@ -95,10 +108,26 @@ describe("session repositories", () => {
     });
     const turns = await interviewTurnRepository.findByInterview("i1");
 
+    expect(createdTurn.id).toBe("turn-created");
+    expect(turns.map((turn) => turn.id)).toEqual(["turn-first", "turn-second"]);
     expect(turns.map((turn) => turn.turnIndex)).toEqual([0, 1]);
     expect(mocks.turnFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { interviewId: "i1" }, orderBy: { turnIndex: "asc" } }),
     );
+  });
+
+  it("looks up a turn only when it belongs to the requested interview", async () => {
+    mocks.turnFindFirst.mockResolvedValue({ id: "t1", interviewId: "i1" });
+
+    await expect(interviewTurnRepository.findByIdInInterview("t1", "i1")).resolves.toEqual({
+      id: "t1",
+      interviewId: "i1",
+    });
+
+    expect(mocks.turnFindFirst).toHaveBeenCalledWith({
+      where: { id: "t1", interviewId: "i1" },
+      select: { id: true, interviewId: true },
+    });
   });
 
   it("preserves stable evidence IDs and scopes evidence through the interview turn", async () => {
@@ -133,6 +162,25 @@ describe("session repositories", () => {
     expect(mocks.evidenceFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { interviewTurn: { interviewId: "i1" } } }),
     );
+  });
+
+  it("looks up evidence through its turn and requested interview", async () => {
+    mocks.evidenceFindFirst.mockResolvedValue({
+      id: "e1",
+      competency: "Systems thinking",
+      quote: "Quote",
+      reasoning: "Reason",
+      strength: "strong",
+    });
+
+    await expect(evidenceRepository.findByIdInInterview("e1", "i1")).resolves.toMatchObject({
+      id: "e1",
+      competency: "Systems thinking",
+    });
+
+    expect(mocks.evidenceFindFirst).toHaveBeenCalledWith({
+      where: { id: "e1", interviewTurn: { interviewId: "i1" } },
+    });
   });
 
   it("persists gap rows with both interview keys for the composite constraint", async () => {
