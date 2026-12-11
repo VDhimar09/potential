@@ -4,6 +4,11 @@ import type { Evidence, EvidenceGapAnalysis, FollowUpSuggestion } from "@/domain
 import { createOpenAIEvidenceClient, extractEvidence } from "@/ai/evidence";
 import { analyzeEvidenceGaps, createOpenAIGapAnalysisClient } from "@/ai/gaps";
 import { analyzeFollowUp, createOpenAIFollowUpClient } from "@/ai/followups";
+import {
+  requireWorkspaceContext,
+  WorkspaceAuthorizationError,
+} from "@/lib/auth/workspace-context.server";
+import { AuthenticationError } from "@/lib/auth/types";
 
 /**
  * Thrown by the service layer whenever the Evidence Engine can't be reached or
@@ -15,6 +20,17 @@ export class InterviewAiServiceError extends Error {
     super(message, cause !== undefined ? { cause } : undefined);
     this.name = "InterviewAiServiceError";
   }
+}
+
+function preserveInterviewAiAccessError(error: unknown, message: string): never {
+  if (
+    error instanceof AuthenticationError ||
+    error instanceof WorkspaceAuthorizationError ||
+    error instanceof InterviewAiServiceError
+  ) {
+    throw error;
+  }
+  throw new InterviewAiServiceError(message, error);
 }
 
 const analyseResponseInputSchema = z.object({
@@ -37,6 +53,7 @@ export type AnalyseResponseInput = z.infer<typeof analyseResponseInputSchema>;
 const analyseResponseServerFn = createServerFn({ method: "POST" })
   .validator(analyseResponseInputSchema)
   .handler(async ({ data }): Promise<Evidence[]> => {
+    await requireWorkspaceContext();
     try {
       const client = createOpenAIEvidenceClient();
       const result = await extractEvidence(data, client);
@@ -54,8 +71,7 @@ async function analyseResponse(input: AnalyseResponseInput): Promise<Evidence[]>
   try {
     return await analyseResponseServerFn({ data: input });
   } catch (error) {
-    if (error instanceof InterviewAiServiceError) throw error;
-    throw new InterviewAiServiceError("Potential couldn't analyse that response.", error);
+    preserveInterviewAiAccessError(error, "Potential couldn't analyse that response.");
   }
 }
 
@@ -81,6 +97,7 @@ export type AnalyzeGapsInput = z.infer<typeof analyzeGapsInputSchema>;
 const analyzeGapsServerFn = createServerFn({ method: "POST" })
   .validator(analyzeGapsInputSchema)
   .handler(async ({ data }): Promise<EvidenceGapAnalysis> => {
+    await requireWorkspaceContext();
     try {
       const client = createOpenAIGapAnalysisClient();
       return await analyzeEvidenceGaps(data, client);
@@ -98,8 +115,7 @@ async function analyzeGaps(input: AnalyzeGapsInput): Promise<EvidenceGapAnalysis
   try {
     return await analyzeGapsServerFn({ data: input });
   } catch (error) {
-    if (error instanceof InterviewAiServiceError) throw error;
-    throw new InterviewAiServiceError("Potential couldn't analyse evidence gaps.", error);
+    preserveInterviewAiAccessError(error, "Potential couldn't analyse evidence gaps.");
   }
 }
 
@@ -136,6 +152,7 @@ export type GenerateFollowUpInput = z.infer<typeof generateFollowUpInputSchema>;
 const generateFollowUpServerFn = createServerFn({ method: "POST" })
   .validator(generateFollowUpInputSchema)
   .handler(async ({ data }): Promise<FollowUpSuggestion> => {
+    await requireWorkspaceContext();
     try {
       const client = createOpenAIFollowUpClient();
       return await analyzeFollowUp(data, client);
@@ -152,8 +169,7 @@ async function generateFollowUp(input: GenerateFollowUpInput): Promise<FollowUpS
   try {
     return await generateFollowUpServerFn({ data: input });
   } catch (error) {
-    if (error instanceof InterviewAiServiceError) throw error;
-    throw new InterviewAiServiceError("Potential couldn't suggest a follow-up question.", error);
+    preserveInterviewAiAccessError(error, "Potential couldn't suggest a follow-up question.");
   }
 }
 
